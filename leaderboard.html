@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Leaderboard • Tuts</title>
+    <link rel="stylesheet" href="css/main.css">
+    <script src="https://unpkg.com/feather-icons"></script>
+</head>
+<body>
+    <div class="container">
+        <header class="flex" style="margin-bottom:2rem">
+            <button onclick="history.back()" class="btn-icon"><i data-feather="arrow-left"></i></button>
+            <h2>Top Students</h2>
+            <div style="width:24px"></div>
+        </header>
+
+        <div id="podium" class="glass center" style="margin-bottom:2rem; border-color:gold; padding:2rem; display:none">
+            <i data-feather="award" style="width:48px; height:48px; color:gold; margin-bottom:1rem"></i>
+            <h1 style="margin:0" id="topName">...</h1>
+            <p class="text-muted" id="topXP">0 XP</p>
+        </div>
+
+        <div id="leaderList" class="grid">
+            <p class="text-center text-muted">Loading rankings...</p>
+        </div>
+    </div>
+    
+    <script src="js/auth.js"></script>
+    <script src="js/fin.js"></script>
+    <script>
+        async function loadLeaderboard() {
+            try {
+                const res = await fetch(`${API_URL}/get_leaderboard.php`);
+                const users = await res.json();
+                
+                if(users.length > 0) {
+                    // Top 1
+                    document.getElementById('podium').style.display = 'grid';
+                    document.getElementById('topName').innerText = "1. " + users[0].full_name;
+                    document.getElementById('topXP').innerText = users[0].xp_points + " XP";
+                    
+                    // Rest of the list
+                    const list = document.getElementById('leaderList');
+                    list.innerHTML = users.slice(1).map(u => `
+                        <div class="glass flex">
+                            <div class="flex" style="gap:1rem">
+                                <span style="font-weight:bold; color:silver">${u.rank}</span>
+                                <strong>${u.full_name}</strong>
+                            </div>
+                            <span>${u.xp_points} XP</span>
+                        </div>
+                    `).join('');
+                } else {
+                    document.getElementById('leaderList').innerHTML = '<p class="text-center">No data available</p>';
+                }
+                feather.replace();
+            } catch(e) { console.error(e); }
+        }
+        loadLeaderboard();
+    </script>
+</body>
+</html>

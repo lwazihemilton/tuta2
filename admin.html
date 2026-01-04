@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>ROOT@MATRIX:~/PROJECT_TUTS</title>
+    
+    <!-- Dependencies -->
+    <script src="https://unpkg.com/feather-icons"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/toastify-js"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/toastify-js/src/toastify.min.css">
+    
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Fira+Code:wght@300;400;500;700&display=swap');
+
+        :root {
+            --matrix-green: #00ff41;
+            --matrix-glow: rgba(0, 255, 65, 0.4);
+            --bg-dark: #050b05;
+            --card-bg: rgba(0, 20, 0, 0.2);
+            --border: #003b00;
+            --text-dim: #008f11;
+            --danger: #ff0000;
+            --warning: #ccff00;
+        }
+
+        * { scrollbar-width: thin; scrollbar-color: var(--border) var(--bg-dark); }
+        ::selection { background: var(--matrix-green); color: var(--bg-dark); }
+
+        body { 
+            background: var(--bg-dark); 
+            color: var(--matrix-green); 
+            font-family: 'Fira Code', monospace; 
+            margin: 0; 
+            overflow-x: hidden;
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+        }
+
+        /* CRT Scanline Effect */
+        body::before {
+            content: " ";
+            display: block; position: fixed; top: 0; left: 0; bottom: 0; right: 0;
+            background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.1) 50%), 
+                        linear-gradient(90deg, rgba(255, 0, 0, 0.02), rgba(0, 255, 0, 0.01), rgba(0, 0, 255, 0.02));
+            z-index: 9999; pointer-events: none; background-size: 100% 3px, 3px 100%;
+        }
+
+        .container { max-width: 1440px; margin: 0 auto; padding: 24px; flex-grow: 1; width: 100%; box-sizing: border-box; }
+        
+        .header { 
+            display: flex; justify-content: space-between; align-items: flex-end; 
+            padding-bottom: 20px; border-bottom: 2px solid var(--border); margin-bottom: 30px; 
+        }
+
+        /* Navigation & Search */
+        .top-nav-area { display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px; gap: 20px; flex-wrap: wrap; }
+        
+        .tabs-nav { display: flex; gap: 10px; overflow-x: auto; }
+        .tab-btn {
+            background: transparent; border: 1px solid var(--border); color: var(--text-dim);
+            padding: 8px 14px; cursor: pointer; text-transform: uppercase; font-family: 'Fira Code'; transition: 0.2s;
+        }
+        .tab-btn.active { color: var(--matrix-green); border-color: var(--matrix-green); box-shadow: 0 0 10px var(--matrix-glow); background: rgba(0,255,65,0.05); }
+
+        .search-wrapper { position: relative; display: flex; align-items: center; }
+        .search-input { 
+            background: rgba(0,0,0,0.5); border: 1px solid var(--border); color: var(--matrix-green);
+            padding: 8px 12px 8px 35px; font-family: 'Fira Code'; outline: none; width: 250px;
+        }
+        .search-wrapper i { position: absolute; left: 10px; color: var(--text-dim); }
+
+        /* Stats */
+        .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; margin-bottom: 30px; }
+        .stat-card { background: var(--card-bg); padding: 20px; border: 1px solid var(--border); border-radius: 2px; }
+        .stat-val { font-size: 1.8rem; font-weight: bold; text-shadow: 0 0 10px var(--matrix-glow); }
+        .stat-label { font-size: 0.7rem; color: var(--text-dim); letter-spacing: 1.5px; margin-bottom: 5px; }
+
+        /* Content Cards & Tables */
+        .content-card { background: rgba(0, 10, 0, 0.6); border: 1px solid var(--border); margin-bottom: 30px; }
+        .row { display: grid; padding: 12px 18px; border-bottom: 1px solid var(--border); align-items: center; gap: 10px; font-size: 0.85rem; }
+        .row.header-row { background: var(--border); color: var(--matrix-green); font-weight: bold; text-transform: uppercase; font-size: 0.75rem; }
+        .row:hover:not(.header-row) { background: rgba(0, 255, 65, 0.03); }
+
+        .users-grid { grid-template-columns: 2fr 1fr 1fr 1fr; }
+        .sessions-grid { grid-template-columns: 1.2fr 1.2fr 1fr 1.5fr 1fr 80px; }
+        .trans-grid { grid-template-columns: 0.8fr 1.5fr 1fr 1fr 1.5fr 100px; }
+        .reviews-grid { grid-template-columns: 1.2fr 1.2fr 80px 2fr 100px; }
+
+        /* Terminal Footer */
+        .terminal-log {
+            background: #000; border-top: 2px solid var(--border); padding: 10px 20px;
+            font-size: 0.75rem; color: var(--text-dim); height: 100px; overflow-y: auto;
+            position: sticky; bottom: 0; z-index: 100;
+        }
+
+        .matrix-btn {
+            background: transparent; border: 1px solid var(--matrix-green); color: var(--matrix-green);
+            padding: 5px 12px; cursor: pointer; font-family: 'Fira Code'; font-size: 0.7rem;
+        }
+        .matrix-btn:hover { background: var(--matrix-green); color: var(--bg-dark); }
+        
+        .badge { border: 1px solid currentColor; padding: 1px 6px; font-size: 0.65rem; }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; animation: glitch-load 0.2s ease; }
+
+        @keyframes glitch-load {
+            0% { transform: skewX(5deg); opacity: 0; }
+            100% { transform: skewX(0); opacity: 1; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="header">
+        <div>
+            <div style="font-size: 0.7rem; color: var(--text-dim);">// SECURE_CONNECTION_ESTABLISHED</div>
+            <h1 style="margin:0; font-size: 1.8rem; letter-spacing: -1px;">OPERATOR@TUTS_CONTROL:~# <span id="clock">00:00:00</span></h1>
+        </div>
+        <button onclick="logout()" class="matrix-btn" style="border-color: var(--danger); color: var(--danger);">SIGTERM_SESSION</button>
+    </div>
+
+    <div class="top-nav-area">
+        <div class="tabs-nav">
+            <button class="tab-btn active" onclick="switchTab('overview', this)">[ OVERVIEW ]</button>
+            <button class="tab-btn" onclick="switchTab('users', this)">[ USER_NODES ]</button>
+            <button class="tab-btn" onclick="switchTab('sessions', this)">[ LOG_SESSIONS ]</button>
+            <button class="tab-btn" onclick="switchTab('ledger', this)">[ TX_LEDGER ]</button>
+            <button class="tab-btn" onclick="switchTab('reviews', this)">[ FEEDBACK ]</button>
+            <button class="tab-btn" onclick="switchTab('config', this)">[ SYS_CONFIG ]</button>
+        </div>
+        <div class="search-wrapper">
+            <i data-feather="search" width="16"></i>
+            <input type="text" class="search-input" id="globalSearch" placeholder="NEURAL_SEARCH..." onkeyup="filterNodes()">
+        </div>
+    </div>
+
+    <!-- TAB: OVERVIEW -->
+    <div id="overview" class="tab-content active">
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-label">TOTAL_EXTRACTED_VAL</div>
+                <div class="stat-val" id="revTotal">R0.00</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">OPERATOR_MARGIN</div>
+                <div class="stat-val" id="revFee" style="color: var(--matrix-green);">R0.00</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">UNVERIFIED_NODES</div>
+                <div class="stat-val" id="cntPending" style="color: var(--warning);">0</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">UPLINK_COUNT</div>
+                <div class="stat-val" id="cntActive">0</div>
+            </div>
+        </div>
+        <canvas id="revenueChart" style="max-height: 280px;"></canvas>
+    </div>
+
+    <!-- TAB: USER NODES -->
+    <div id="users" class="tab-content">
+        <div class="content-card">
+            <div class="row header-row users-grid">
+                <div>IDENTIFIER</div><div>PROTOCOL</div><div>STATE</div><div>COMMAND</div>
+            </div>
+            <div id="userTableBody"></div>
+        </div>
+    </div>
+
+    <!-- TAB: LOG SESSIONS -->
+    <div id="sessions" class="tab-content">
+        <div class="content-card">
+            <div class="row header-row sessions-grid">
+                <div>SOURCE</div><div>TARGET</div><div>SUBJECT</div><div>TIMESTAMP</div><div>STATUS</div><div>VAL</div>
+            </div>
+            <div id="sessionsTableBody"></div>
+        </div>
+    </div>
+
+    <!-- TAB: TX LEDGER -->
+    <div id="ledger" class="tab-content">
+        <div class="content-card">
+            <div class="row header-row trans-grid">
+                <div>TX_HASH</div><div>ENTITY</div><div>VALUE</div><div>METHOD</div><div>TIMESTAMP</div><div>STATUS</div>
+            </div>
+            <div id="transTableBody"></div>
+        </div>
+    </div>
+
+    <!-- TAB: FEEDBACK -->
+    <div id="reviews" class="tab-content">
+        <div class="content-card">
+            <div class="row header-row reviews-grid">
+                <div>TARGET</div><div>SOURCE</div><div>RANK</div><div>DATA</div><div>OP</div>
+            </div>
+            <div id="reviewsTableBody"></div>
+        </div>
+    </div>
+
+    <!-- TAB: CONFIG -->
+    <div id="config" class="tab-content">
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-label">EXTRACTION_COEFFICIENT</div>
+                <input type="number" id="sitePercent" value="15" style="background:transparent; border:1px solid var(--border); color:white; width:60px; padding:5px;">
+                <button class="matrix-btn" onclick="updateSys('percentage')">PATCH</button>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">LOCKDOWN_PROTOCOL</div>
+                <button class="matrix-btn" onclick="updateSys('maintenance')" style="width:100%; margin-top:10px;">TOGGLE_MAINTENANCE</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="terminal-log" id="systemLog">
+    <div>[STDOUT] Matrix Operator Console v4.0 Initialized...</div>
+</div>
+
+<script>
+    let chartInstance = null;
+    let rawData = { users: [], sessions: [], reviews: [], transactions: [] };
+
+    function sysLog(msg) {
+        const log = document.getElementById('systemLog');
+        const div = document.createElement('div');
+        div.textContent = `[STDOUT] ${new Date().toLocaleTimeString()} - ${msg}`;
+        log.appendChild(div);
+        log.scrollTop = log.scrollHeight;
+    }
+
+    async function initDashboard() {
+        try {
+            const res = await fetch('api/get_admin_data.php?t=' + Date.now());
+            const data = await res.json();
+            if (!data.success) throw new Error(data.error);
+
+            rawData = data;
+            renderAll();
+            sysLog("Neural link established. Sector data synced.");
+        } catch (e) { sysLog("CRITICAL_ERR: " + e.message); }
+    }
+
+    function renderAll() {
+        // Stats
+        document.getElementById('revTotal').textContent = 'R' + Number(rawData.stats.revenue).toLocaleString();
+        document.getElementById('revFee').textContent = 'R' + Number(rawData.stats.platform_fee).toLocaleString();
+        document.getElementById('cntPending').textContent = rawData.stats.pending_users;
+        document.getElementById('cntActive').textContent = rawData.stats.active_users;
+
+        // Tables
+        renderUsers(rawData.users);
+        renderSessions(rawData.sessions);
+        renderTransactions(rawData.transactions);
+        renderReviews(rawData.reviews);
+        renderChart(rawData.chart_data);
+    }
+
+    function renderUsers(users) {
+        document.getElementById('userTableBody').innerHTML = users.map(u => `
+            <div class="row users-grid">
+                <div>${u.full_name}<br><small style="color:var(--text-dim)">${u.email}</small></div>
+                <div class="badge">${u.role.toUpperCase()}</div>
+                <div class="badge ${u.status === 'pending' ? 'badge-warning' : ''}">[${u.status.toUpperCase()}]</div>
+                <div><button onclick="action('verify', ${u.id})" class="matrix-btn">EXE</button></div>
+            </div>
+        `).join('');
+    }
+
+    function renderTransactions(txs) {
+        document.getElementById('transTableBody').innerHTML = txs.map(t => `
+            <div class="row trans-grid">
+                <div style="font-family:monospace; color:var(--text-dim)">#${t.id.toString(16).toUpperCase()}</div>
+                <div>${t.user_name}</div>
+                <div style="font-weight:bold;">R${Number(t.amount).toLocaleString()}</div>
+                <div style="font-size:0.7rem;">${t.method}</div>
+                <div style="font-size:0.7rem;">${t.created_at}</div>
+                <div class="badge">[SUCCESS]</div>
+            </div>
+        `).join('');
+    }
+
+    function renderSessions(ss) {
+        document.getElementById('sessionsTableBody').innerHTML = ss.map(s => `
+            <div class="row sessions-grid">
+                <div>${s.student_name}</div><div>${s.tutor_name}</div>
+                <div style="color:var(--text-dim)">${s.subject}</div>
+                <div style="font-size:0.7rem;">${s.date_time}</div>
+                <div class="badge">${s.status.toUpperCase()}</div>
+                <div style="font-weight:bold;">R${s.amount}</div>
+            </div>
+        `).join('');
+    }
+
+    function renderReviews(rv) {
+        document.getElementById('reviewsTableBody').innerHTML = rv.map(r => `
+            <div class="row reviews-grid">
+                <div>${r.tutor_name}</div><div>${r.student_name}</div>
+                <div style="color:var(--warning)">${r.rating}/5</div>
+                <div style="font-style:italic; color:var(--text-dim)">"${r.comment}"</div>
+                <div><button class="matrix-btn" style="color:var(--danger)">PURGE</button></div>
+            </div>
+        `).join('');
+    }
+
+    function renderChart(cd) {
+        const ctx = document.getElementById('revenueChart').getContext('2d');
+        if(chartInstance) chartInstance.destroy();
+        chartInstance = new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: cd.labels,
+                datasets: [{
+                    data: cd.values, borderColor: '#00ff41', tension: 0, fill: true, backgroundColor: 'rgba(0,255,65,0.05)'
+                }]
+            },
+            options: { responsive: true, plugins: { legend: { display: false } }, scales: { y: { grid: { color: '#002200' } } } }
+        });
+    }
+
+    function filterNodes() {
+        const q = document.getElementById('globalSearch').value.toLowerCase();
+        renderUsers(rawData.users.filter(u => u.full_name.toLowerCase().includes(q)));
+        renderSessions(rawData.sessions.filter(s => s.student_name.toLowerCase().includes(q) || s.tutor_name.toLowerCase().includes(q)));
+        sysLog(`Neural filter applied: "${q}"`);
+    }
+
+    function switchTab(id, btn) {
+        document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.getElementById(id).classList.add('active');
+        btn.classList.add('active');
+        sysLog(`Sector shift: ${id.toUpperCase()}`);
+    }
+
+    function logout() { if(confirm("TERMINATE?")) window.location.href='login.html'; }
+    setInterval(() => document.getElementById('clock').textContent = new Date().toLocaleTimeString(), 1000);
+    feather.replace();
+    initDashboard();
+</script>
+
+</body>
+</html>

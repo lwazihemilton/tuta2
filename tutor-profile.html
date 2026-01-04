@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Tutor Profile • Tuts</title>
+    <script src="https://unpkg.com/feather-icons"></script>
+    <style>
+        :root {
+            --primary: #6e56cf;
+            --secondary: #2ecc71;
+            --bg-dark: #0f0f1e;
+            --card-bg: #1a1a2e;
+            --text-muted: #8899a6;
+            --border: rgba(255,255,255,0.1);
+        }
+        
+        * { box-sizing: border-box; }
+        body { background: var(--bg-dark); color: white; font-family: 'Segoe UI', system-ui, sans-serif; margin: 0; padding-bottom: 80px; }
+
+        /* Header Area */
+        .header-bg {
+            height: 180px;
+            background: linear-gradient(135deg, var(--primary), #a777ff);
+            position: relative;
+        }
+        .back-btn {
+            position: absolute; top: 20px; left: 20px;
+            background: rgba(0,0,0,0.3); color: white; border: none;
+            width: 40px; height: 40px; border-radius: 50%;
+            cursor: pointer; display: grid; place-items: center;
+            backdrop-filter: blur(5px);
+        }
+
+        /* Profile Card */
+        .container { max-width: 800px; margin: 0 auto; padding: 0 1.5rem; }
+        
+        .profile-header {
+            margin-top: -60px;
+            position: relative;
+            margin-bottom: 2rem;
+        }
+
+        .avatar-lg {
+            width: 120px; height: 120px;
+            background: var(--card-bg);
+            border: 4px solid var(--bg-dark);
+            border-radius: 50%;
+            font-size: 3rem; font-weight: bold; color: var(--primary);
+            display: grid; place-items: center;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+        }
+
+        .header-content {
+            display: flex; justify-content: space-between; align-items: flex-end;
+            margin-top: 1rem;
+        }
+
+        h1 { margin: 0; font-size: 2rem; }
+        .headline { color: var(--text-muted); font-size: 1.1rem; margin-top: 5px; }
+        .rate-block { text-align: right; }
+        .price { font-size: 1.8rem; font-weight: 800; color: var(--secondary); }
+        .per-hr { color: var(--text-muted); font-size: 0.9rem; }
+
+        /* Stats Grid */
+        .stats-grid {
+            display: grid; grid-template-columns: repeat(3, 1fr);
+            gap: 1rem; margin-bottom: 2rem;
+        }
+        .stat-card {
+            background: var(--card-bg); border: 1px solid var(--border);
+            padding: 1rem; border-radius: 12px; text-align: center;
+        }
+        .stat-val { display: block; font-size: 1.2rem; font-weight: bold; margin-bottom: 4px; }
+        .stat-lbl { font-size: 0.8rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1px; }
+
+        /* Content Sections */
+        .section { margin-bottom: 2.5rem; }
+        h3 { border-bottom: 1px solid var(--border); padding-bottom: 0.5rem; margin-bottom: 1rem; color: #fff; }
+        
+        .tag-cloud { display: flex; flex-wrap: wrap; gap: 8px; }
+        .tag { background: rgba(255,255,255,0.05); padding: 6px 12px; border-radius: 6px; font-size: 0.9rem; color: #ddd; }
+        .tag.mode { border: 1px solid var(--primary); color: var(--primary); background: rgba(110, 86, 207, 0.1); }
+
+        .bio-text { line-height: 1.8; color: #ccc; font-size: 1.05rem; }
+
+        /* Sticky Footer */
+        .sticky-footer {
+            position: fixed; bottom: 0; left: 0; right: 0;
+            background: rgba(15, 15, 30, 0.95);
+            border-top: 1px solid var(--border);
+            padding: 1rem;
+            backdrop-filter: blur(10px);
+            display: flex; gap: 1rem;
+            justify-content: center;
+            z-index: 100;
+        }
+        .footer-container { width: 100%; max-width: 800px; display: flex; gap: 1rem; }
+        
+        .btn {
+            border: none; padding: 1rem 2rem; border-radius: 12px;
+            font-weight: bold; cursor: pointer; text-decoration: none;
+            display: flex; align-items: center; justify-content: center; gap: 8px;
+            transition: 0.2s; font-size: 1rem;
+        }
+        .btn-primary { background: var(--primary); color: white; flex: 2; }
+        .btn-primary:hover { background: #5b46b6; }
+        .btn-secondary { background: rgba(255,255,255,0.1); color: white; flex: 1; }
+        .btn-secondary:hover { background: rgba(255,255,255,0.2); }
+
+        /* Loading State */
+        .loading-overlay {
+            position: fixed; inset: 0; background: var(--bg-dark);
+            display: grid; place-items: center; z-index: 200;
+        }
+        .spinner {
+            width: 40px; height: 40px; border: 4px solid rgba(255,255,255,0.1);
+            border-top-color: var(--primary); border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        @media(max-width: 600px) {
+            .header-content { flex-direction: column; align-items: flex-start; gap: 1rem; }
+            .rate-block { text-align: left; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Loading Screen -->
+    <div id="loader" class="loading-overlay">
+        <div class="spinner"></div>
+    </div>
+
+    <!-- Header Image -->
+    <div class="header-bg">
+        <button onclick="history.back()" class="back-btn">
+            <i data-feather="arrow-left"></i>
+        </button>
+    </div>
+
+    <div class="container">
+        <!-- Profile Header -->
+        <div class="profile-header">
+            <div class="avatar-lg" id="avatarLetter"></div>
+            
+            <div class="header-content">
+                <div>
+                    <h1 id="tName"></h1>
+                    <div class="headline" id="tHeadline"></div>
+                    <div style="margin-top:5px; font-size:0.9rem; color:var(--text-muted)">
+                        <i data-feather="map-pin" style="width:14px"></i> <span id="tLoc"></span>
+                    </div>
+                </div>
+                <div class="rate-block">
+                    <div class="price">R<span id="tRate"></span></div>
+                    <div class="per-hr">per hour</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Stats -->
+        <div class="stats-grid">
+            <div class="stat-card">
+                <span class="stat-val" style="color:#f1c40f">★ <span id="tRating">0.0</span></span>
+                <span class="stat-lbl">Rating</span>
+            </div>
+            <div class="stat-card">
+                <span class="stat-val" id="tReviews">0</span>
+                <span class="stat-lbl">Reviews</span>
+            </div>
+            <div class="stat-card">
+                <span class="stat-val" style="color:var(--secondary)">Verified</span>
+                <span class="stat-lbl">Status</span>
+            </div>
+        </div>
+
+        <!-- Teaching Modes -->
+        <div class="section">
+            <div class="tag-cloud" id="modesArea"></div>
+        </div>
+
+        <!-- About -->
+        <div class="section">
+            <h3>About Me</h3>
+            <div class="bio-text" id="tBio"></div>
+        </div>
+
+        <!-- Subjects -->
+        <div class="section">
+            <h3>Subjects</h3>
+            <div class="tag-cloud" id="subjectsArea"></div>
+        </div>
+
+        <!-- Grades -->
+        <div class="section">
+            <h3>Grades Taught</h3>
+            <div class="tag-cloud" id="gradesArea"></div>
+        </div>
+    </div>
+
+    <!-- Footer Actions -->
+    <div class="sticky-footer">
+        <div class="footer-container">
+            <a href="#" class="btn btn-secondary">
+                <i data-feather="message-circle"></i> Chat
+            </a>
+            <a id="bookBtn" href="#" class="btn btn-primary">
+                Book Session
+            </a>
+        </div>
+    </div>
+
+    <script>
+        // 1. Get ID from URL
+        const params = new URLSearchParams(window.location.search);
+        const tutorId = params.get('id');
+
+        if (!tutorId) {
+            alert("No tutor specified.");
+            window.location.href = 'search.html'; // Redirect back to search
+        }
+
+        // 2. Fetch Data
+        async function loadProfile() {
+            try {
+                const response = await fetch(`api/get_profileT.php?id=${tutorId}`);
+                const result = await response.json();
+
+                if (!result.success) throw new Error(result.message);
+
+                const t = result.data;
+
+                // 3. Inject Data
+                document.title = `${t.full_name} • Tuts`;
+                
+                // Text Fields
+                setText('tName', t.full_name);
+                setText('tHeadline', t.headline);
+                setText('tLoc', t.location);
+                setText('tRate', t.hourly_rate);
+                setText('tRating', t.rating.toFixed(1));
+                setText('tReviews', t.reviews);
+                setText('avatarLetter', t.full_name.charAt(0));
+                
+                // HTML Fields (Bio contains <br>)
+                document.getElementById('tBio').innerHTML = t.bio;
+
+                // Arrays (Subjects, Grades, Modes)
+                renderTags('subjectsArea', t.subjects);
+                renderTags('gradesArea', t.grades);
+                
+                // Modes (Special styling)
+                const modesHtml = t.modes.map(m => `<span class="tag mode">${m}</span>`).join('');
+                document.getElementById('modesArea').innerHTML = modesHtml;
+
+                // Update Book Button
+                document.getElementById('bookBtn').href = `book.html?tutor_id=${t.id}`;
+
+                // Reveal Page
+                feather.replace();
+                document.getElementById('loader').style.display = 'none';
+
+            } catch (error) {
+                console.error(error);
+                document.body.innerHTML = `<div style="text-align:center; padding:5rem; color:white;">
+                    <h2>Error loading profile</h2>
+                    <p>${error.message}</p>
+                    <a href="search.html" style="color:var(--primary)">Go back</a>
+                </div>`;
+            }
+        }
+
+        // Helper to set text safely
+        function setText(id, val) {
+            const el = document.getElementById(id);
+            if(el) el.textContent = val;
+        }
+
+        // Helper to render tags
+        function renderTags(elementId, array) {
+            const html = array.map(item => `<span class="tag">${item}</span>`).join('');
+            document.getElementById(elementId).innerHTML = html || '<span class="tag">Not specified</span>';
+        }
+
+        // Initialize
+        loadProfile();
+    </script>
+</body>
+</html>

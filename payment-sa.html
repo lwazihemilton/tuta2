@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Payment • Tuts</title>
+    <script src="https://unpkg.com/feather-icons"></script>
+    <style>
+        :root {
+            --primary: #6e56cf;
+            --bg-dark: #0f0f1e;
+            --card-bg: #1a1a2e;
+            --text-muted: #aaaaaa;
+            --success: #2ecc71;
+            --warning: #f39c12;
+        }
+        body { 
+            background: var(--bg-dark); 
+            color: white; 
+            font-family: system-ui, sans-serif; 
+            margin: 0; 
+            padding: 0; 
+        }
+        .container { 
+            max-width: 600px; 
+            margin: 0 auto; 
+            padding: 2rem 1rem; 
+        }
+        .header { 
+            display: flex; 
+            align-items: center; 
+            justify-content: space-between; 
+            margin-bottom: 2.2rem; 
+        }
+        .btn-icon { 
+            background: none; 
+            border: none; 
+            color: white; 
+            font-size: 1.4rem; 
+            cursor: pointer; 
+        }
+        h2 { margin: 0; font-size: 1.8rem; }
+        .amount-box {
+            text-align: center;
+            margin-bottom: 2.5rem;
+        }
+        .amount-box .label { 
+            color: var(--text-muted); 
+            font-size: 1rem; 
+            margin-bottom: 0.4rem; 
+        }
+        .amount { 
+            font-size: 3.8rem; 
+            font-weight: bold; 
+            margin: 0; 
+        }
+        .option-card {
+            background: var(--card-bg);
+            border: 1px solid #333;
+            border-radius: 12px;
+            padding: 1.4rem;
+            margin-bottom: 1.2rem;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .option-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 25px rgba(0,0,0,0.4);
+        }
+        .option-flex {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .option-icon {
+            font-size: 2.2rem;
+            margin-right: 1rem;
+        }
+        .bank-details, .payshap-info {
+            background: #0d1a2e;
+            padding: 1.5rem;
+            border-radius: 10px;
+            margin: 1.5rem 0;
+            font-size: 1.05rem;
+            line-height: 1.6;
+        }
+        .payshap-info strong {
+            color: var(--success);
+        }
+        .proof-area {
+            margin-top: 1.5rem;
+            text-align: center;
+        }
+        #proofFile { display: none; }
+        .upload-btn {
+            background: var(--primary);
+            color: white;
+            padding: 0.9rem 1.8rem;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            margin: 1rem 0;
+        }
+        #preview { 
+            max-width: 100%; 
+            max-height: 300px; 
+            margin-top: 1rem; 
+            border-radius: 8px; 
+            display: none; 
+        }
+        .success-msg {
+            background: rgba(46, 204, 113, 0.15);
+            border: 1px solid var(--success);
+            color: var(--success);
+            padding: 1.2rem;
+            border-radius: 10px;
+            margin-top: 1.5rem;
+            text-align: center;
+        }
+        .text-muted { color: var(--text-muted); }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <button onclick="history.back()" class="btn-icon"><i data-feather="arrow-left"></i></button>
+            <h2>Make Payment</h2>
+            <div style="width:24px"></div>
+        </div>
+
+        <div class="amount-box">
+            <div class="label">Amount to Pay</div>
+            <h1 class="amount" id="priceDisplay">R0.00</h1>
+        </div>
+
+        <div id="paymentOptions">
+            <div class="option-card" onclick="selectMethod('instant')">
+                <div class="option-flex">
+                    <div style="display:flex; align-items:center;">
+                        <i data-feather="zap" class="option-icon" style="color:#f1c40f"></i>
+                        <div>
+                            <strong>Instant Transfer (PayShap)</strong><br>
+                            <span class="text-muted">Fast • Secure • No bank details needed</span>
+                        </div>
+                    </div>
+                    <i data-feather="chevron-right"></i>
+                </div>
+            </div>
+
+            <div class="option-card" onclick="selectMethod('eft')">
+                <div class="option-flex">
+                    <div style="display:flex; align-items:center;">
+                        <i data-feather="bank" class="option-icon" style="color:#00a1df"></i>
+                        <div>
+                            <strong>Manual Deposit / EFT</strong><br>
+                            <span class="text-muted">Bank transfer to our FNB account</span>
+                        </div>
+                    </div>
+                    <i data-feather="chevron-right"></i>
+                </div>
+            </div>
+        </div>
+
+        <!-- Instant Transfer (PayShap) Success Simulation -->
+        <div id="instantSuccess" style="display:none">
+            <div class="payshap-info">
+                <h3>PayShap Payment Simulation</h3>
+                <p>Use our demo <strong>ShapID</strong> in your banking app:</p>
+                <p style="font-size:1.4rem; font-weight:bold; color:#f1c40f; margin:1rem 0;">
+                    0825551234@Tuts
+                </p>
+                <p class="text-muted" style="font-size:0.95rem;">
+                    (In real life: Enter this ShapID or our cellphone number linked to the account.<br>
+                    No account number, branch code or reference needed — PayShap handles it instantly!)
+                </p>
+                <p>Payment will reflect <strong>immediately</strong> once approved.</p>
+            </div>
+
+            <div class="success-msg">
+                <h3>✓ Payment Received Instantly!</h3>
+                <p>Your booking is now confirmed.</p>
+                <button onclick="window.location.href='booking-success.html'" style="margin-top:1rem; padding:0.8rem 1.6rem; background:var(--success); color:black; border:none; border-radius:8px; font-weight:bold; cursor:pointer;">
+                    Continue
+                </button>
+            </div>
+        </div>
+
+        <!-- Manual EFT Flow (unchanged) -->
+        <div id="eftFlow" style="display:none">
+            <div class="bank-details">
+                <strong>Demo FNB Account Details (simulation only)</strong><br><br>
+                Bank: <strong>First National Bank (FNB)</strong><br>
+                Account Holder: <strong>Tuts Tutoring (Pty) Ltd</strong><br>
+                Account Number: <strong>628 475 3921</strong><br>
+                Branch Code: <strong>250 655</strong><br>
+                Reference: <strong>BOOK<span id="refNumber">000000</span></strong><br><br>
+                <span style="color:#f39c12; font-weight:bold;">Important:</span> Use exact reference to avoid delays
+            </div>
+
+            <div class="proof-area">
+                <p class="text-muted">After payment, upload your proof of payment (screenshot / PDF)</p>
+                <label for="proofFile" class="upload-btn">Upload Proof of Payment</label>
+                <input type="file" id="proofFile" accept="image/*,application/pdf">
+                <div id="previewContainer">
+                    <img id="preview" alt="Proof preview">
+                </div>
+                <button onclick="submitProof()" class="upload-btn" style="background:#e67e22; display:none;" id="sendProofBtn">
+                    Send Proof & Confirm
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        feather.replace();
+
+        const params = new URLSearchParams(window.location.search);
+        const bookingId = params.get('booking_id');
+
+        if (!bookingId) {
+            alert("No booking selected.");
+            history.back();
+        }
+
+        // Demo reference for EFT
+        const ref = `TUT${bookingId.padStart(6,'0')}${Math.floor(Math.random()*900+100)}`;
+        document.getElementById('refNumber').textContent = ref;
+
+        // Simulate loading price
+        async function loadPrice() {
+            const fakePrice = "R" + (Math.floor(Math.random() * 800) + 250) + ".00";
+            document.getElementById('priceDisplay').textContent = fakePrice;
+        }
+
+        function selectMethod(type) {
+            document.getElementById('paymentOptions').style.display = 'none';
+
+            if (type === 'instant') {
+                document.getElementById('instantSuccess').style.display = 'block';
+            } else if (type === 'eft') {
+                document.getElementById('eftFlow').style.display = 'block';
+            }
+        }
+
+        // Proof upload (for EFT)
+        const fileInput = document.getElementById('proofFile');
+        const preview = document.getElementById('preview');
+        const sendBtn = document.getElementById('sendProofBtn');
+
+        fileInput.addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    preview.src = e.target.result;
+                    preview.style.display = 'block';
+                    sendBtn.style.display = 'inline-block';
+                };
+                reader.readAsDataURL(file);
+            }
+        });
+
+        function submitProof() {
+            if (!fileInput.files.length) {
+                alert("Please select proof of payment first.");
+                return;
+            }
+            alert("Proof submitted successfully!\n\nReference: " + ref + "\nWe will verify within 24 hours.");
+            setTimeout(() => {
+                window.location.href = 'booking-success.html';
+            }, 1500);
+        }
+
+        loadPrice();
+    </script>
+</body>
+</html>

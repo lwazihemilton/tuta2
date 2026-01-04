@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Manage Sessions • Tuts</title>
+    <script src="https://unpkg.com/feather-icons"></script>
+    <style>
+        body { background: #0f0f1e; color: white; font-family: 'Segoe UI', sans-serif; margin: 0; }
+        .container { max-width: 950px; margin: 0 auto; padding: 2rem 1rem; }
+        
+        /* Glassmorphism Cards */
+        .card {
+            background: rgba(255,255,255,0.05);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 20px;
+            padding: 2rem;
+            backdrop-filter: blur(10px);
+            margin-bottom: 2rem;
+            position: relative;
+        }
+
+        .text-center { text-align: center; }
+        h1 { font-size: 2.5rem; margin-bottom: 0.5rem; }
+        .subtitle { color: #aaa; font-size: 1.1rem; margin-bottom: 2rem; }
+
+        .back-link {
+            color: #6e56cf;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 1.5rem;
+            font-weight: 500;
+            opacity: 0.8;
+            transition: 0.3s;
+        }
+        .back-link:hover { opacity: 1; transform: translateX(-5px); }
+
+        /* --- CONTROLS BAR (Search & Filter) --- */
+        .controls-bar {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+        .search-box {
+            flex: 1;
+            position: relative;
+        }
+        .search-box input {
+            width: 100%;
+            padding: 12px 16px 12px 45px;
+            background: rgba(255,255,255,0.08);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 12px;
+            color: white;
+            font-size: 1rem;
+            outline: none;
+        }
+        .search-box input:focus { border-color: #6e56cf; box-shadow: 0 0 0 3px rgba(110,86,207,0.2); }
+        .search-box i {
+            position: absolute;
+            left: 14px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #aaa;
+            width: 18px;
+        }
+
+        /* --- NEXT SESSION HIGHLIGHT --- */
+        .highlight-card {
+            background: linear-gradient(135deg, rgba(110,86,207,0.2), rgba(138, 109, 233, 0.1));
+            border: 1px solid #6e56cf;
+        }
+        .highlight-badge {
+            background: #6e56cf;
+            color: white;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: bold;
+            position: absolute;
+            top: 1rem;
+            right: 1rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        /* --- SESSION LIST --- */
+        .bookings-container {
+            max-height: 600px; 
+            overflow-y: auto;
+            padding-right: 10px;
+        }
+        .bookings-container::-webkit-scrollbar { width: 6px; }
+        .bookings-container::-webkit-scrollbar-track { background: transparent; }
+        .bookings-container::-webkit-scrollbar-thumb { background: #444; border-radius: 4px; }
+
+        .session-item {
+            background: rgba(255,255,255,0.03);
+            border: 1px solid rgba(255,255,255,0.05);
+            padding: 1.2rem;
+            border-radius: 16px;
+            margin-bottom: 1rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: 0.2s;
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+        .session-item:hover { background: rgba(255,255,255,0.08); transform: translateX(5px); }
+        
+        .session-info { flex: 1; min-width: 200px; }
+        .session-info h4 { margin: 0 0 5px 0; font-size: 1.15rem; color: #fff; display: flex; align-items: center; gap: 10px; }
+        .session-info p { margin: 0; color: #bbb; font-size: 0.95rem; }
+        .session-meta { 
+            display: flex; 
+            align-items: center; 
+            gap: 15px; 
+            margin-top: 8px; 
+            font-size: 0.9rem;
+            color: #888;
+        }
+        .session-meta span { display: flex; align-items: center; gap: 6px; }
+        .session-meta .active-time { color: #2ecc71; font-weight: bold; }
+
+        /* --- BADGES (ONLINE VS IN PERSON) --- */
+        .badge { padding: 4px 8px; border-radius: 6px; font-size: 0.7rem; font-weight: bold; text-transform: uppercase; letter-spacing: 0.5px; display: inline-flex; align-items: center; gap: 4px; }
+        .badge-online { background: rgba(46, 204, 113, 0.15); color: #2ecc71; border: 1px solid rgba(46, 204, 113, 0.3); }
+        .badge-person { background: rgba(52, 152, 219, 0.15); color: #3498db; border: 1px solid rgba(52, 152, 219, 0.3); }
+
+        /* --- ACTION BUTTONS --- */
+        .action-group { display: flex; align-items: center; gap: 8px; }
+
+        .btn-start {
+            background: linear-gradient(135deg, #2ecc71, #27ae60);
+            color: white;
+            border: none;
+            padding: 10px 24px;
+            border-radius: 50px;
+            cursor: pointer;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            transition: 0.2s;
+            box-shadow: 0 4px 15px rgba(46, 204, 113, 0.3);
+            text-decoration: none; /* For A tags */
+        }
+        .btn-start:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(46, 204, 113, 0.4); }
+        
+        .btn-person { background: linear-gradient(135deg, #3498db, #2980b9); box-shadow: 0 4px 15px rgba(52, 152, 219, 0.3); }
+        .btn-person:hover { box-shadow: 0 6px 20px rgba(52, 152, 219, 0.4); }
+
+        .btn-start.disabled { 
+            background: #333; color: #777; box-shadow: none; cursor: not-allowed; pointer-events: none;
+        }
+        
+        .btn-icon {
+            background: rgba(255,255,255,0.08);
+            border: 1px solid rgba(255,255,255,0.1);
+            color: #ddd;
+            width: 42px; height: 42px;
+            border-radius: 12px;
+            display: flex; align-items: center; justify-content: center;
+            cursor: pointer; transition: 0.2s;
+        }
+        .btn-icon:hover { background: rgba(255,255,255,0.15); border-color: white; color: white; transform: translateY(-2px); }
+        .btn-delete:hover { background: rgba(231, 76, 60, 0.2); border-color: #e74c3c; color: #e74c3c; }
+        .btn-copy:hover { background: rgba(52, 152, 219, 0.2); border-color: #3498db; color: #3498db; }
+
+        /* --- MODAL --- */
+        .modal-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.8); backdrop-filter: blur(5px);
+            z-index: 1000; display: none; align-items: center; justify-content: center;
+        }
+        .modal-content {
+            background: #1a1a2e; border: 1px solid #333;
+            width: 90%; max-width: 500px;
+            border-radius: 20px; padding: 2rem;
+            position: relative; animation: slideUp 0.3s ease;
+        }
+        @keyframes slideUp { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+        
+        .modal-field { margin-bottom: 1rem; }
+        .modal-field label { display: block; margin-bottom: 0.5rem; color: #aaa; font-size: 0.9rem; }
+        .modal-field textarea { 
+            width: 100%; background: #111; border: 1px solid #333; color: white; 
+            padding: 10px; border-radius: 8px; resize: vertical; min-height: 100px;
+        }
+        .close-modal { position: absolute; top: 1rem; right: 1rem; cursor: pointer; color: #666; }
+        .close-modal:hover { color: white; }
+
+        .empty-state { text-align: center; padding: 4rem 1rem; color: #666; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <a href="dashboard-tutor.html" class="back-link">
+        <i data-feather="arrow-left"></i> Back to Dashboard
+    </a>
+
+    <div style="display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 2rem;">
+        <div>
+            <h1>Manage Sessions</h1>
+            <p class="subtitle">Upcoming classes & instant meetings</p>
+        </div>
+        <button class="btn-start" style="background: #6e56cf; box-shadow: 0 4px 15px rgba(110,86,207,0.3);" onclick="startInstantSession()">
+            <i data-feather="zap"></i> Instant Session
+        </button>
+    </div>
+
+    <!-- Next Session Highlight (Dynamic) -->
+    <div id="nextSessionContainer" style="display:none;">
+        <div class="card highlight-card">
+            <span class="highlight-badge">Next Up</span>
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem;">
+                <div>
+                    <h2 style="margin:0; font-size:1.8rem;" id="nextStudent">Loading...</h2>
+                    <div style="display:flex; align-items:center; gap:10px; margin-top:5px;">
+                        <span id="nextTypeBadge"></span>
+                        <p style="color:#aaa; font-size:1.1rem; margin:0;" id="nextSubject">Loading...</p>
+                    </div>
+                    <div style="margin-top:1rem; display:flex; gap:15px; font-weight:500; color:#ddd;">
+                        <span><i data-feather="clock" style="width:16px;"></i> <span id="nextTime">--:--</span></span>
+                        <span><i data-feather="calendar" style="width:16px;"></i> <span id="nextDate">--/--</span></span>
+                    </div>
+                </div>
+                <div>
+                    <div id="countdown" style="font-family:monospace; font-size:1.5rem; color:#fff; background:rgba(0,0,0,0.3); padding:10px 20px; border-radius:10px; text-align:center; margin-bottom:10px;">
+                        00:00:00
+                    </div>
+                    <button class="btn-start" id="nextStartBtn">
+                        Action
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Controls -->
+    <div class="controls-bar">
+        <div class="search-box">
+            <i data-feather="search"></i>
+            <input type="text" id="searchInput" placeholder="Search by student name or subject..." onkeyup="filterSessions()">
+        </div>
+    </div>
+
+    <!-- All Upcoming Bookings -->
+    <div class="card">
+        <div class="bookings-container" id="upcomingSessionsList">
+            <div class="empty-state">Loading sessions...</div>
+        </div>
+    </div>
+</div>
+
+<!-- Edit/Notes Modal -->
+<div class="modal-overlay" id="notesModal">
+    <div class="modal-content">
+        <i data-feather="x" class="close-modal" onclick="closeModal()"></i>
+        <h3 style="margin-top:0">Session Details</h3>
+        <p style="color:#888; margin-bottom:1.5rem;" id="modalSubtitle">Student Name • Subject</p>
+        
+        <div class="modal-field">
+            <label>Location / Link</label>
+            <input type="text" id="modalLocation" readonly style="width:100%; padding:10px; background:#111; border:1px solid #333; color:#aaa; border-radius:8px;">
+        </div>
+
+        <div class="modal-field">
+            <label>Private Notes</label>
+            <textarea id="modalNotes" placeholder="Write lesson plan or notes here..."></textarea>
+        </div>
+
+        <div style="text-align:right;">
+            <button class="btn-start" style="width:100%; justify-content:center; background:#6e56cf;" onclick="saveNotes()">
+                Save Notes
+            </button>
+        </div>
+    </div>
+</div>
+
+<script>
+    feather.replace();
+    
+    let allSessions = []; 
+
+    // API CALL: Load ALL upcoming sessions
+    async function loadUpcomingSessions() {
+        const list = document.getElementById('upcomingSessionsList');
+        
+        try {
+            const res = await fetch('api/get_booking2.php'); // Fixed API path
+            const data = await res.json();
+
+            if (!data.success || !data.data || data.data.length === 0) {
+                list.innerHTML = `
+                    <div class="empty-state">
+                        <i data-feather="calendar" style="width:48px; height:48px; margin-bottom:1rem; opacity:0.3;"></i>
+                        <p>No upcoming bookings found.</p>
+                    </div>
+                `;
+                feather.replace();
+                return;
+            }
+
+            allSessions = data.data;
+            renderSessions(allSessions);
+            updateNextSession(allSessions);
+
+        } catch (err) {
+            console.error("Failed to load sessions", err);
+            list.innerHTML = '<div class="empty-state">Error loading data.</div>';
+        }
+    }
+
+    // RENDER FUNCTION
+    function renderSessions(sessions) {
+        const list = document.getElementById('upcomingSessionsList');
+        list.innerHTML = '';
+
+        if(sessions.length === 0) {
+             list.innerHTML = '<div class="empty-state">No matching sessions found.</div>';
+             return;
+        }
+
+        sessions.forEach(s => {
+            const sessionDate = new Date(s.session_date);
+            const now = new Date();
+            const diffMins = (sessionDate - now) / 60000;
+
+            const isNow = diffMins > -120 && diffMins <= 10; 
+            const isFuture = diffMins > 10;
+            
+            const timeStr = sessionDate.toLocaleTimeString('en-GB', {hour:'2-digit', minute:'2-digit'});
+            const dateStr = sessionDate.toLocaleDateString('en-GB', {weekday:'short', day:'numeric', month:'short'});
+
+            // LOGIC: Online vs In-Person
+            // We check s.session_type (database) or fallback to 'online' if missing
+            const sessionType = s.session_type || 'online'; 
+            const isOnline = sessionType === 'online';
+            const locationText = s.location_address || 'TBD';
+
+            // Badges
+            const typeBadge = isOnline 
+                ? `<span class="badge badge-online"><i data-feather="wifi" style="width:12px"></i> Online</span>` 
+                : `<span class="badge badge-person"><i data-feather="map-pin" style="width:12px"></i> In-Person</span>`;
+
+            // Main Action Button Logic
+            let btnHtml = '';
+            
+            if (isOnline) {
+                // ONLINE: Show "Start Class" (Video)
+                let startBtnClass = isFuture ? 'btn-start disabled' : 'btn-start';
+                let startBtnText = isFuture ? 'Wait' : 'Start';
+                if(isNow) startBtnText = 'Join';
+                
+                btnHtml = `
+                    <button class="${startBtnClass}" onclick="joinSession(${s.id})">
+                        <i data-feather="video"></i> ${startBtnText}
+                    </button>`;
+            } else {
+                // IN PERSON: Show "View Location" (Map)
+                btnHtml = `
+                    <button class="btn-start btn-person" onclick="openMap('${locationText}')">
+                        <i data-feather="map"></i> Directions
+                    </button>`;
+            }
+
+            // Copy Link Button Logic
+            let copyBtn = isOnline 
+                ? `<button class="btn-icon btn-copy" onclick="copyLink(${s.id})" title="Copy Class Link"><i data-feather="link"></i></button>`
+                : `<button class="btn-icon btn-copy" onclick="copyText('${locationText}')" title="Copy Address"><i data-feather="copy"></i></button>`;
+
+            const item = document.createElement('div');
+            item.className = 'session-item';
+            
+            item.innerHTML = `
+                <div class="session-info">
+                    <h4>${s.student_name} ${typeBadge}</h4>
+                    <p>${s.subject}</p>
+                    <div class="session-meta">
+                        <span class="${isNow ? 'active-time' : ''}">
+                            <i data-feather="clock" style="width:14px;"></i> ${timeStr}
+                        </span>
+                        <span>
+                            <i data-feather="calendar" style="width:14px;"></i> ${dateStr}
+                        </span>
+                    </div>
+                </div>
+                
+                <div class="action-group">
+                    ${copyBtn}
+                    
+                    <button class="btn-icon btn-edit" onclick="openModal('${s.student_name}', '${s.subject}', '${s.id}', '${isOnline ? 'Online Classroom' : locationText}')" title="Details">
+                        <i data-feather="file-text"></i>
+                    </button>
+
+                    <button class="btn-icon btn-delete" onclick="deleteSession(${s.id})" title="Cancel">
+                        <i data-feather="trash-2"></i>
+                    </button>
+
+                    ${btnHtml}
+                </div>
+            `;
+            list.appendChild(item);
+        });
+        feather.replace();
+    }
+
+    // --- NEXT SESSION LOGIC ---
+    function updateNextSession(sessions) {
+        const upcoming = sessions.filter(s => new Date(s.session_date) > new Date(Date.now() - 7200000));
+        
+        if(upcoming.length > 0) {
+            const next = upcoming[0];
+            const d = new Date(next.session_date);
+            const isOnline = (next.session_type || 'online') === 'online';
+
+            document.getElementById('nextStudent').innerText = next.student_name;
+            document.getElementById('nextSubject').innerText = next.subject;
+            document.getElementById('nextTime').innerText = d.toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'});
+            document.getElementById('nextDate').innerText = d.toLocaleDateString([], {weekday:'short', day:'numeric'});
+            
+            // Badge
+            const badgeContainer = document.getElementById('nextTypeBadge');
+            badgeContainer.innerHTML = isOnline 
+                ? `<span class="badge badge-online"><i data-feather="wifi" style="width:12px"></i> Online</span>` 
+                : `<span class="badge badge-person"><i data-feather="map-pin" style="width:12px"></i> In-Person</span>`;
+
+            // Button Action
+            const btn = document.getElementById('nextStartBtn');
+            if (isOnline) {
+                btn.innerHTML = `<i data-feather="video"></i> Enter Room`;
+                btn.onclick = () => joinSession(next.id);
+                btn.className = "btn-start";
+            } else {
+                btn.innerHTML = `<i data-feather="map"></i> Get Directions`;
+                btn.onclick = () => openMap(next.location_address || 'TBD');
+                btn.className = "btn-start btn-person";
+            }
+
+            document.getElementById('nextSessionContainer').style.display = 'block';
+            startCountdown(d);
+            feather.replace();
+        }
+    }
+
+    function startCountdown(targetDate) {
+        setInterval(() => {
+            const now = new Date();
+            const diff = targetDate - now;
+
+            if (diff <= 0) {
+                document.getElementById('countdown').innerText = "HAPPENING NOW";
+                document.getElementById('countdown').style.color = "#2ecc71";
+                return;
+            }
+
+            const hours = Math.floor(diff / (1000 * 60 * 60));
+            const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+            const seconds = Math.floor((diff % (1000 * 60)) / 1000);
+
+            document.getElementById('countdown').innerText = 
+                `${hours.toString().padStart(2,'0')}:${minutes.toString().padStart(2,'0')}:${seconds.toString().padStart(2,'0')}`;
+        }, 1000);
+    }
+
+    // --- SEARCH ---
+    function filterSessions() {
+        const query = document.getElementById('searchInput').value.toLowerCase();
+        const filtered = allSessions.filter(s => 
+            s.student_name.toLowerCase().includes(query) || 
+            s.subject.toLowerCase().includes(query)
+        );
+        renderSessions(filtered);
+    }
+
+    // --- ACTIONS ---
+    function joinSession(id) {
+        window.location.href = `live-session.html?room=session_${id}`;
+    }
+
+    function startInstantSession() {
+        const code = Math.random().toString(36).substring(2,10).toUpperCase();
+        window.location.href = `live-session.html?room=${code}`;
+    }
+
+    function openMap(address) {
+        if (!address || address === 'TBD') {
+            alert("No location address provided for this session.");
+            return;
+        }
+        window.open(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`, '_blank');
+    }
+
+    function copyLink(id) {
+        const link = `https://tuts.live/live-session.html?room=session_${id}`;
+        copyText(link);
+    }
+
+    function copyText(text) {
+        navigator.clipboard.writeText(text).then(() => {
+            alert("Copied to clipboard!");
+        });
+    }
+
+    async function deleteSession(id) {
+        if(confirm("Delete this session?")) {
+            alert("Session removed (Visual only). Connect API to delete.");
+            allSessions = allSessions.filter(s => s.id !== id);
+            renderSessions(allSessions);
+        }
+    }
+
+    // --- MODAL LOGIC ---
+    function openModal(name, subject, id, location) {
+        document.getElementById('modalSubtitle').innerText = `${name} • ${subject}`;
+        document.getElementById('modalLocation').value = location; 
+        document.getElementById('modalNotes').value = localStorage.getItem(`notes_${id}`) || ""; 
+        document.getElementById('notesModal').dataset.activeId = id;
+        
+        document.getElementById('notesModal').style.display = 'flex';
+        feather.replace();
+    }
+
+    function closeModal() {
+        document.getElementById('notesModal').style.display = 'none';
+    }
+
+    function saveNotes() {
+        const id = document.getElementById('notesModal').dataset.activeId;
+        const note = document.getElementById('modalNotes').value;
+        localStorage.setItem(`notes_${id}`, note);
+        const btn = document.querySelector('#notesModal .btn-start');
+        const oldText = btn.innerText;
+        btn.innerText = "Saved!";
+        setTimeout(() => {
+            btn.innerText = oldText;
+            closeModal();
+        }, 800);
+    }
+
+    // Initialize
+    loadUpcomingSessions();
+</script>
+
+</body>
+</html>

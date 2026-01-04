@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Exam Timer • Tuts</title>
+    <link rel="stylesheet" href="css/main.css">
+    <script src="https://unpkg.com/feather-icons"></script>
+</head>
+<body style="display:grid; place-items:center; min-height:100vh;">
+    <div class="container" style="text-align:center; width:100%">
+        <header style="position:absolute; top:20px; left:20px">
+            <button onclick="history.back()" class="btn-icon"><i data-feather="arrow-left"></i></button>
+        </header>
+
+        <h1 class="gradient-text" style="margin-bottom:2rem">Exam Mode</h1>
+        
+        <div id="timerDisplay" style="font-size:5rem; font-weight:800; margin-bottom:2rem; font-variant-numeric: tabular-nums;">
+            60:00
+        </div>
+
+        <div style="display:flex; gap:1rem; justify-content:center">
+            <button id="startBtn" onclick="toggleTimer()" class="btn btn-primary" style="padding:1.2rem 3rem; border-radius:50px">Start</button>
+            <button onclick="location.reload()" class="btn btn-secondary" style="border-radius:50px"><i data-feather="rotate-ccw"></i></button>
+        </div>
+    </div>
+
+    <script src="js/fin.js"></script>
+    <script>
+        let time = 3600;
+        let interval;
+        let isRunning = false;
+
+        function toggleTimer() {
+            const btn = document.getElementById('startBtn');
+            if (isRunning) {
+                clearInterval(interval);
+                btn.textContent = 'Resume';
+                btn.style.background = 'var(--warning)';
+            } else {
+                interval = setInterval(() => {
+                    time--;
+                    const m = Math.floor(time / 60).toString().padStart(2, '0');
+                    const s = (time % 60).toString().padStart(2, '0');
+                    document.getElementById('timerDisplay').innerText = `${m}:${s}`;
+                    if(time <= 0) { clearInterval(interval); alert('Time Up!'); }
+                }, 1000);
+                btn.textContent = 'Pause';
+                btn.style.background = 'var(--danger)';
+            }
+            isRunning = !isRunning;
+        }
+    </script>
+</body>
+</html>

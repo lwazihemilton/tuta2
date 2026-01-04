@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Bookings • Tuts</title>
+    
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --bg: #0a0a14;
+            --surface: #12121f;
+            --surface-hover: #1a1a2e;
+            --border: rgba(255,255,255,0.09);
+            --text: #f1f1ff;
+            --text-secondary: #a0a0d0;
+            --accent: #5c7cfa;
+            --success: #51cf66;
+            --warning: #ff922b;
+            --danger: #ff5c5c;
+        }
+
+        * { margin:0; padding:0; box-sizing:border-box; }
+
+        body {
+            background: var(--bg);
+            color: var(--text);
+            font-family: 'Inter', system-ui, sans-serif;
+            line-height: 1.6;
+            min-height: 100vh;
+            background-image: 
+                radial-gradient(circle at 20% 20%, rgba(92,124,250,0.08) 0%, transparent 30%),
+                radial-gradient(circle at 80% 80%, rgba(81,207,102,0.05) 0%, transparent 40%);
+            background-attachment: fixed;
+        }
+
+        .container { max-width: 1440px; margin: 0 auto; padding: 0 1.5rem; }
+
+        .header {
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            background: rgba(10,10,20,0.92);
+            backdrop-filter: blur(16px);
+            padding: 1.2rem 0;
+            border-bottom: 1px solid var(--border);
+            margin-bottom: 2rem;
+        }
+
+        .header-flex {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 1.5rem;
+        }
+
+        h1 {
+            font-size: clamp(2.2rem, 5.5vw, 3rem);
+            font-weight: 700;
+            background: linear-gradient(90deg, #e0e0ff, #a78bfa, #7c3aed);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .view-toggle {
+            background: rgba(255,255,255,0.05);
+            border: 1px solid var(--border);
+            padding: 5px;
+            border-radius: 14px;
+        }
+
+        .toggle-btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 10px;
+            background: transparent;
+            color: var(--text-secondary);
+            font-weight: 600;
+            font-size: 0.95rem;
+            cursor: pointer;
+            transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .toggle-btn:hover { color: white; background: rgba(255,255,255,0.1); }
+        .toggle-btn.active {
+            background: var(--accent);
+            color: white;
+            transform: scale(1.04);
+            box-shadow: 0 0 0 3px rgba(92,124,250,0.4);
+        }
+
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 2.5rem;
+        }
+
+        /* ── Calendar ─────────────────────────────────────────────── */
+        #calendar-container {
+            background: rgba(18,18,31,0.82);
+            backdrop-filter: blur(16px);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            padding: 2rem;
+            box-shadow: 0 15px 50px rgba(0,0,0,0.45);
+            transition: opacity 0.4s ease, transform 0.5s ease;
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        #calendar-container.fade {
+            opacity: 0.4;
+            transform: translateY(15px);
+        }
+
+        .cal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 2rem;
+        }
+
+        .cal-header h3 {
+            font-size: 1.6rem;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+        }
+
+        .cal-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 10px;
+        }
+
+        .cal-day-name {
+            color: var(--accent);
+            font-size: 0.85rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            padding: 10px 0;
+            text-align: center;
+        }
+
+        .cal-cell {
+            aspect-ratio: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.35rem;
+            font-weight: 500;
+            border-radius: 12px;
+            background: rgba(255,255,255,0.035);
+            color: var(--text);
+            position: relative;
+            transition: all 0.25s ease;
+            cursor: pointer;
+        }
+
+        .cal-cell:hover {
+            background: rgba(92,124,250,0.22);
+            transform: scale(1.12);
+            box-shadow: 0 0 0 3px rgba(92,124,250,0.35);
+        }
+
+        .cal-cell.today {
+            background: rgba(92,124,250,0.3);
+            border: 2.5px solid var(--accent);
+            font-weight: 700;
+            color: white;
+        }
+
+        .cal-cell.selected {
+            background: var(--accent) !important;
+            color: white !important;
+            font-weight: 700;
+            transform: scale(1.15);
+            box-shadow: 0 0 20px rgba(92,124,250,0.55);
+            animation: selectedPulse 1.6s infinite ease-in-out;
+        }
+
+        @keyframes selectedPulse {
+            0%, 100% { box-shadow: 0 0 20px rgba(92,124,250,0.55); }
+            50%      { box-shadow: 0 0 30px rgba(92,124,250,0.8); }
+        }
+
+        .cal-cell.has-booking::after {
+            content: '';
+            position: absolute;
+            bottom: 12px;
+            width: 9px;
+            height: 9px;
+            background: var(--success);
+            border-radius: 50%;
+            box-shadow: 0 0 12px var(--success);
+        }
+
+        .cal-cell.other-month {
+            color: rgba(160,160,208,0.45);
+            font-weight: 400;
+        }
+
+        /* ── Bookings ─────────────────────────────────────────────── */
+        .list-column { display: flex; flex-direction: column; gap: 1.8rem; }
+
+        #list {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 1.6rem;
+        }
+
+        .booking-card {
+            background: rgba(30,30,50,0.55);
+            backdrop-filter: blur(12px);
+            border: 1px solid var(--border);
+            border-radius: 18px;
+            padding: 1.8rem;
+            transition: all 0.3s cubic-bezier(0.16,1,0.3,1);
+        }
+
+        .booking-card:hover {
+            transform: translateY(-6px);
+            box-shadow: 0 20px 60px rgba(0,0,0,0.45);
+        }
+
+        .booking-info h3 { font-size: 1.35rem; margin-bottom: 0.7rem; font-weight: 600; }
+
+        .date { color: var(--text-secondary); font-size: 1rem; margin-bottom: 0.9rem; }
+
+        .status-pending  { color: var(--warning); }
+        .status-accepted { color: #74c0fc; }
+        .status-confirmed { color: var(--accent); }
+        .status-paid     { color: var(--success); font-weight: 700; }
+        .status-rejected  { color: var(--danger); }
+
+        .action-btn {
+            background: var(--success);
+            color: white;
+            text-decoration: none;
+            padding: 0.9rem 1.8rem;
+            border-radius: 12px;
+            font-weight: 600;
+            transition: all 0.25s ease;
+            box-shadow: 0 5px 18px rgba(81,207,102,0.4);
+        }
+
+        .action-btn:hover { transform: translateY(-3px); box-shadow: 0 12px 30px rgba(81,207,102,0.55); }
+
+        .action-btn.secondary { background: var(--accent); box-shadow: 0 5px 18px rgba(92,124,250,0.45); }
+
+        #filter-info {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            color: var(--accent);
+            font-weight: 500;
+            padding: 1rem 0;
+        }
+
+        /* ── Responsive ───────────────────────────────────────────── */
+        @media (min-width: 1024px) {
+            .main-content { grid-template-columns: 400px 1fr; }
+            #calendar-container {
+                position: sticky;
+                top: 5.5rem;
+                height: fit-content;
+                align-self: start;
+            }
+            #calendar-container { display: block !important; }
+        }
+
+        @media (min-width: 1200px) { #list { grid-template-columns: repeat(2, 1fr); } }
+        @media (min-width: 1600px) { #list { grid-template-columns: repeat(3, 1fr); } }
+
+        @media (max-width: 767px) {
+            .booking-card { padding: 1.4rem; text-align: center; }
+            .action-area { width: 100%; display: flex; justify-content: center; }
+            .action-btn { width: 100%; max-width: 340px; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <header class="header">
+            <div class="header-flex">
+                <h1>My Bookings</h1>
+                <div class="view-toggle">
+                    <button class="toggle-btn active" onclick="toggleView('list')">List View</button>
+                    <button class="toggle-btn" onclick="toggleView('cal')">Calendar View</button>
+                </div>
+            </div>
+        </header>
+
+        <div class="main-content">
+            <div id="calendar-container">
+                <div class="cal-header">
+                    <button class="toggle-btn" onclick="changeMonth(-1)">❮ Prev</button>
+                    <h3 id="cal-month-year"></h3>
+                    <button class="toggle-btn" onclick="changeMonth(1)">Next ❯</button>
+                </div>
+                <div class="cal-grid" id="calendar-grid"></div>
+            </div>
+
+            <div class="list-column">
+                <div id="filter-info" style="display: none;">
+                    <span>Showing bookings for <strong id="selected-date-text"></strong></span>
+                    <button class="toggle-btn" style="padding:6px 14px; font-size:0.9rem;" onclick="clearFilter()">Clear</button>
+                </div>
+                
+                <div id="list">Loading your bookings...</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let allBookings = [];
+        let currentCalDate = new Date();
+        let selectedFilterDate = null;
+
+        async function loadBookings() {
+            document.getElementById('list').innerHTML = 'Loading your bookings...';
+            try {
+                const res = await fetch('api/get_my_bookings.php');
+                const data = await res.json();
+                if (!data.success) throw new Error(data.message || 'API error');
+                
+                allBookings = data.data || [];
+                renderDisplay();
+                renderCalendar();
+            } catch (e) {
+                console.error(e);
+                document.getElementById('list').innerHTML = 
+                    `<div style="text-align:center; padding:4rem; color:#ff9999; background:rgba(255,90,90,0.15); border-radius:12px;">
+                        Failed to load bookings. Please try again.
+                    </div>`;
+            }
+        }
+
+        function renderDisplay() {
+            const container = document.getElementById('list');
+            let filtered = allBookings;
+
+            if (selectedFilterDate) {
+                filtered = allBookings.filter(b => 
+                    new Date(b.session_date).toDateString() === selectedFilterDate.toDateString()
+                );
+            }
+
+            if (!filtered.length) {
+                container.innerHTML = `<div style="text-align:center; padding:5rem 1rem; color:#aaa; font-size:1.3rem;">
+                    ${selectedFilterDate ? 'No sessions on this date' : 'No bookings yet'}
+                </div>`;
+                return;
+            }
+
+            container.innerHTML = filtered.map(b => {
+                const date = new Date(b.session_date);
+                const dateStr = date.toLocaleString('en-ZA', {
+                    weekday: 'short', day: 'numeric', month: 'short', year: 'numeric',
+                    hour: '2-digit', minute: '2-digit'
+                });
+
+                let action = '';
+                if (b.status === 'pending') action = `<span style="color:var(--warning)">Waiting for Tutor...</span>`;
+                else if (b.status === 'accepted') action = `<a href="payment-sa.html?booking_id=${b.id}" class="action-btn">Pay Deposit</a>`;
+                else if (b.status === 'confirmed') action = `<a href="payment-sa.html?booking_id=${b.id}" class="action-btn secondary">Complete Payment</a>`;
+                else if (b.status === 'paid' || b.status === 'completed') action = `<span style="color:var(--success);font-weight:700;">✓ Confirmed & Paid</span>`;
+                else if (b.status === 'rejected') action = `<span style="color:var(--danger)">❌ Rejected</span>`;
+
+                return `
+                    <div class="booking-card">
+                        <div class="booking-info">
+                            <h3>${b.subject || 'Tutoring Session'}</h3>
+                            <div class="date">${dateStr}</div>
+                            <div>Status: <span class="status-${b.status}">${b.status.toUpperCase()}</span></div>
+                        </div>
+                        <div class="action-area">${action}</div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function renderCalendar() {
+            const grid = document.getElementById('calendar-grid');
+            const title = document.getElementById('cal-month-year');
+            
+            const container = document.getElementById('calendar-container');
+            container.classList.add('fade');
+
+            setTimeout(() => {
+                grid.innerHTML = '';
+                const year = currentCalDate.getFullYear();
+                const month = currentCalDate.getMonth();
+                title.textContent = new Intl.DateTimeFormat('en-US', { month: 'long', year: 'numeric' }).format(currentCalDate);
+
+                ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].forEach(d => {
+                    grid.innerHTML += `<div class="cal-day-name">${d}</div>`;
+                });
+
+                const firstDay = new Date(year, month, 1).getDay();
+                const daysInMonth = new Date(year, month + 1, 0).getDate();
+                const today = new Date();
+
+                // Previous month days (faded)
+                const prevDays = new Date(year, month, 0).getDate() - firstDay + 1;
+                for (let i = 0; i < firstDay; i++) {
+                    const dayNum = prevDays + i;
+                    grid.innerHTML += `<div class="cal-cell other-month">${dayNum}</div>`;
+                }
+
+                // Current month
+                for (let d = 1; d <= daysInMonth; d++) {
+                    const date = new Date(year, month, d);
+                    const dateStr = date.toDateString();
+                    const isToday = dateStr === today.toDateString();
+                    const hasBooking = allBookings.some(b => new Date(b.session_date).toDateString() === dateStr);
+                    const isSelected = selectedFilterDate && dateStr === selectedFilterDate.toDateString();
+
+                    const cell = document.createElement('div');
+                    cell.className = `cal-cell ${isToday ? 'today' : ''} ${hasBooking ? 'has-booking' : ''} ${isSelected ? 'selected' : ''}`;
+                    cell.textContent = d;
+                    cell.onclick = () => selectDate(date);
+                    grid.appendChild(cell);
+                }
+
+                container.classList.remove('fade');
+            }, 200);
+        }
+
+        function selectDate(date) {
+            selectedFilterDate = date;
+            document.getElementById('filter-info').style.display = 'flex';
+            document.getElementById('selected-date-text').textContent = 
+                date.toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+            
+            renderCalendar();
+            renderDisplay();
+        }
+
+        function clearFilter() {
+            selectedFilterDate = null;
+            document.getElementById('filter-info').style.display = 'none';
+            renderCalendar();
+            renderDisplay();
+        }
+
+        function changeMonth(dir) {
+            currentCalDate.setMonth(currentCalDate.getMonth() + dir);
+            renderCalendar();
+        }
+
+        function toggleView(view) {
+            const cal = document.getElementById('calendar-container');
+            const btns = document.querySelectorAll('.toggle-btn');
+            
+            if (view === 'cal') {
+                cal.style.display = 'block';
+                btns[1].classList.add('active');
+                btns[0].classList.remove('active');
+            } else {
+                cal.style.display = 'none';
+                btns[0].classList.add('active');
+                btns[1].classList.remove('active');
+                clearFilter();
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', loadBookings);
+    </script>
+</body>
+</html>
+
+improve while maintaining structure and add a panel to tip the student to prepare for a session

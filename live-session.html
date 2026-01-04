@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Live Classroom • Tuts WebRTC</title>
+    
+    <!-- Dependencies -->
+    <script src="https://unpkg.com/feather-icons"></script>
+    <!-- PeerJS for WebRTC abstraction -->
+    <script src="https://unpkg.com/peerjs@1.4.7/dist/peerjs.min.js"></script>
+    
+    <style>
+        body { margin: 0; padding: 0; background: #0f0f1e; color: white; font-family: 'Segoe UI', sans-serif; overflow: hidden; height: 100vh; display: flex; flex-direction: column; }
+        
+        /* Header */
+        .session-header {
+            height: 60px; background: #1a1a2e; border-bottom: 1px solid rgba(255,255,255,0.1);
+            display: flex; align-items: center; justify-content: space-between; padding: 0 1.5rem; z-index: 10;
+        }
+        .brand { font-weight: bold; font-size: 1.1rem; display: flex; align-items: center; gap: 12px; }
+        .live-badge { background: #e74c3c; color: white; padding: 3px 8px; border-radius: 4px; font-size: 0.75rem; font-weight: 800; animation: pulse 2s infinite; }
+        @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.6; } }
+
+        .timer-display { font-family: 'Courier New', monospace; font-size: 1.1rem; font-weight: bold; color: #2ecc71; background: rgba(46, 204, 113, 0.1); padding: 6px 14px; border-radius: 6px; border: 1px solid rgba(46, 204, 113, 0.2); }
+
+        .btn { border: none; padding: 8px 18px; border-radius: 50px; cursor: pointer; font-weight: 600; font-size: 0.9rem; display: flex; align-items: center; gap: 8px; transition: 0.2s; }
+        .btn-notes { background: rgba(255,255,255,0.1); color: white; }
+        .btn-end { background: #e74c3c; color: white; }
+
+        /* Workspace */
+        .workspace { display: flex; flex: 1; position: relative; }
+
+        /* WebRTC Video Containers */
+        #video-grid {
+            flex: 1; background: #000; position: relative;
+            display: grid; grid-template-columns: 1fr; grid-template-rows: 1fr;
+            gap: 10px; padding: 10px;
+        }
+        
+        .video-wrapper { position: relative; width: 100%; height: 100%; border-radius: 12px; overflow: hidden; background: #222; }
+        video { width: 100%; height: 100%; object-fit: cover; background: #000; }
+        
+        .video-label { position: absolute; bottom: 15px; left: 15px; background: rgba(0,0,0,0.5); padding: 4px 12px; border-radius: 4px; font-size: 0.8rem; }
+
+        /* Local Mini Video */
+        #local-video-container {
+            position: absolute; top: 20px; right: 20px; width: 240px; height: 140px;
+            z-index: 5; border: 2px solid rgba(255,255,255,0.2); box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+        }
+
+        /* Sidebar */
+        .notes-panel { width: 350px; background: #161625; border-left: 1px solid rgba(255,255,255,0.1); display: flex; flex-direction: column; }
+        .notes-panel-header { padding: 1rem 1.5rem; border-bottom: 1px solid rgba(255,255,255,0.08); font-weight: 600; display: flex; justify-content: space-between; }
+        .notes-body { flex: 1; padding: 1.5rem; }
+        textarea { width: 100%; height: 100%; background: rgba(0,0,0,0.2); border: 1px solid rgba(255,255,255,0.1); color: #e0e0e0; padding: 1rem; border-radius: 8px; resize: none; outline: none; }
+
+        #loader { position: absolute; inset: 0; background: #0f0f1e; display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 20; }
+        .spinner { width: 40px; height: 40px; border: 4px solid #333; border-top: 4px solid #6e56cf; border-radius: 50%; animation: spin 1s linear infinite; margin-bottom: 20px; }
+        @keyframes spin { 100% { transform: rotate(360deg); } }
+    </style>
+</head>
+<body>
+
+    <header class="session-header">
+        <div class="brand">
+            <span class="live-badge">LIVE</span>
+            <div style="display:flex; flex-direction:column; line-height:1.2;">
+                <span id="subjectName">WebRTC Session</span>
+                <span id="studentName" style="font-size:0.8rem; color:#888;">Connecting Peer...</span>
+            </div>
+        </div>
+        
+        <div class="timer-display" id="sessionTimer">00:00:00</div>
+
+        <div class="header-actions">
+            <button class="btn btn-notes" onclick="toggleNotes()">
+                <i data-feather="file-text" style="width:18px"></i> Notes
+            </button>
+            <button class="btn btn-end" onclick="endSession()">
+                <i data-feather="power" style="width:18px"></i> End Class
+            </button>
+        </div>
+    </header>
+
+    <div class="workspace">
+        <div id="video-grid">
+            <!-- Remote Video (Full) -->
+            <div class="video-wrapper">
+                <video id="remote-video" autoplay playsinline></video>
+                <div class="video-label" id="remote-label">Waiting for Student...</div>
+            </div>
+
+            <!-- Local Video (Mini Overlay) -->
+            <div id="local-video-container" class="video-wrapper">
+                <video id="local-video" autoplay muted playsinline></video>
+                <div class="video-label">You (Tutor)</div>
+            </div>
+
+            <div id="loader">
+                <div class="spinner"></div>
+                <p id="loadText">Initializing WebRTC...</p>
+            </div>
+        </div>
+
+        <div class="notes-panel" id="notesPanel" style="display:none;">
+            <div class="notes-panel-header">
+                <span>Session Notes</span>
+                <i data-feather="x" style="cursor:pointer; width:18px" onclick="toggleNotes()"></i>
+            </div>
+            <div class="notes-body">
+                <textarea id="classNotes" placeholder="Type lesson notes..."></textarea>
+            </div>
+        </div>
+    </div>
+
+<script>
+    feather.replace();
+
+    const urlParams = new URLSearchParams(window.location.search);
+    const roomID = urlParams.get('room') || 'default-room';
+    
+    // WebRTC Variables
+    let peer;
+    let localStream;
+    let timerStarted = false;
+
+    async function initWebRTC() {
+        try {
+            // 1. Get User Media (Camera/Mic)
+            localStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+            document.getElementById('local-video').srcObject = localStream;
+
+            // 2. Initialize PeerJS
+            // In a real app, use your own PeerServer. Here we use PeerJS public cloud.
+            peer = new Peer('tuts-' + roomID); 
+
+            peer.on('open', (id) => {
+                console.log('My peer ID is: ' + id);
+                document.getElementById('loader').style.display = 'none';
+                document.getElementById('loadText').innerText = "Waiting for student to join...";
+                sysLog("Server online. Room: " + roomID);
+            });
+
+            // 3. Handle Incoming Calls (Student joining)
+            peer.on('call', (call) => {
+                sysLog("Student connecting...");
+                call.answer(localStream); // Answer with our stream
+                
+                call.on('stream', (remoteStream) => {
+                    const remoteVideo = document.getElementById('remote-video');
+                    remoteVideo.srcObject = remoteStream;
+                    document.getElementById('remote-label').innerText = "Student (Live)";
+                    if(!timerStarted) startTimer();
+                });
+            });
+
+            // 4. Error handling (e.g. ID taken)
+            peer.on('error', (err) => {
+                if(err.type === 'unavailable-id') {
+                    // This means we are the student joining an existing room
+                    joinAsStudent();
+                } else {
+                    console.error(err);
+                }
+            });
+
+        } catch (err) {
+            alert("Could not access camera/mic. Please check permissions.");
+            console.error(err);
+        }
+    }
+
+    function joinAsStudent() {
+        // Create a different ID for the student
+        peer = new Peer(); 
+        peer.on('open', () => {
+            const call = peer.call('tuts-' + roomID, localStream);
+            call.on('stream', (remoteStream) => {
+                document.getElementById('remote-video').srcObject = remoteStream;
+                document.getElementById('remote-label').innerText = "Tutor (Live)";
+                document.getElementById('loader').style.display = 'none';
+                if(!timerStarted) startTimer();
+            });
+        });
+    }
+
+    // --- UI LOGIC ---
+
+    function toggleNotes() {
+        const panel = document.getElementById('notesPanel');
+        panel.style.display = (panel.style.display === 'none') ? 'flex' : 'none';
+    }
+
+    function startTimer() {
+        timerStarted = true;
+        let seconds = 0;
+        setInterval(() => {
+            seconds++;
+            const date = new Date(0);
+            date.setSeconds(seconds);
+            document.getElementById('sessionTimer').innerText = date.toISOString().substr(11, 8);
+        }, 1000);
+    }
+
+    function endSession() {
+        if(confirm("Are you sure you want to end this WebRTC session?")) {
+            if(localStream) {
+                localStream.getTracks().forEach(track => track.stop());
+            }
+            window.location.href = 'dashboard-tutor.html';
+        }
+    }
+
+    function sysLog(msg) {
+        console.log(`[WebRTC] ${msg}`);
+    }
+
+    // Start
+    initWebRTC();
+
+</script>
+</body>
+</html>

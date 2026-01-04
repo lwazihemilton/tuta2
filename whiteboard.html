@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=0">
+    <title>Pro Math Suite</title>
+    <script src="https://unpkg.com/feather-icons"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.js"></script>
+    
+    <style>
+        :root {
+            --bg: #1e1e2f;
+            --panel: #2f3542;
+            --accent: #3742fa;
+            --highlighter: rgba(255, 255, 0, 0.4);
+            --text: #f1f2f6;
+            --border: rgba(255,255,255,0.1);
+        }
+
+        * { box-sizing: border-box; user-select: none; }
+        
+        body { 
+            margin: 0; padding: 0; overflow: hidden; 
+            background-color: var(--bg); 
+            font-family: 'Segoe UI', sans-serif;
+            touch-action: none;
+        }
+
+        /* --- Background --- */
+        .bg-grid {
+            background-image: 
+                linear-gradient(rgba(255,255,255,0.05) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255,255,255,0.05) 1px, transparent 1px);
+            background-size: 40px 40px;
+        }
+
+        #canvas-container { position: absolute; inset: 0; z-index: 1; cursor: crosshair; }
+        canvas { display: block; }
+
+        /* --- UI Panels --- */
+        .sidebar {
+            position: fixed; top: 50%; left: 15px; transform: translateY(-50%);
+            background: var(--panel); padding: 8px; border-radius: 12px;
+            display: flex; flex-direction: column; gap: 8px;
+            z-index: 100; box-shadow: 0 4px 15px rgba(0,0,0,0.5);
+            border: 1px solid var(--border);
+            max-height: 90vh; overflow-y: auto;
+        }
+        /* Hide scrollbar for sidebar */
+        .sidebar::-webkit-scrollbar { display: none; }
+
+        .top-bar {
+            position: fixed; top: 15px; left: 15px; right: 15px;
+            display: flex; justify-content: space-between; align-items: center;
+            z-index: 100; pointer-events: none;
+        }
+
+        .panel {
+            background: var(--panel); pointer-events: auto;
+            padding: 8px 12px; border-radius: 8px;
+            display: flex; gap: 8px; align-items: center;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+            border: 1px solid var(--border);
+        }
+
+        .bottom-bar {
+            position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+            z-index: 100; display: flex; flex-direction: column; align-items: center; gap: 10px;
+        }
+
+        /* --- Components --- */
+        .btn-icon {
+            background: transparent; border: none; color: var(--text);
+            cursor: pointer; padding: 10px; border-radius: 6px;
+            display: flex; align-items: center; justify-content: center;
+            transition: 0.2s;
+        }
+        .btn-icon:hover { background: rgba(255,255,255,0.1); }
+        .btn-icon.active { background: var(--accent); color: white; }
+        
+        .color-btn { 
+            width: 24px; height: 24px; border-radius: 50%; 
+            border: 2px solid rgba(255,255,255,0.2); cursor: pointer; 
+        }
+        .color-btn.active { transform: scale(1.3); border-color: white; }
+
+        .divider { width: 1px; height: 20px; background: var(--border); margin: 0 2px; }
+
+        /* --- Modals --- */
+        .modal {
+            display: none; position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
+            background: #2f3542; padding: 20px; border-radius: 10px; z-index: 200;
+            width: 320px; border: 1px solid var(--border);
+            box-shadow: 0 10px 40px rgba(0,0,0,0.6);
+        }
+        .modal input {
+            width: 100%; padding: 10px; background: #1e1e2f; color: white;
+            border: 1px solid var(--border); border-radius: 5px; margin-bottom: 10px; outline: none;
+        }
+        .modal-btns { display: flex; justify-content: flex-end; gap: 10px; margin-top: 10px; }
+        .primary-btn { background: var(--accent); color: white; border: none; padding: 8px 16px; border-radius: 5px; cursor: pointer; }
+
+        /* --- Sticky Notes --- */
+        .sticky-note {
+            position: absolute; width: 150px; min-height: 100px;
+            background: #f1c40f; color: #2c3e50; padding: 10px;
+            border-radius: 2px 2px 10px 2px;
+            box-shadow: 2px 2px 10px rgba(0,0,0,0.3);
+            z-index: 50; font-family: 'Comic Sans MS', cursive, sans-serif;
+            font-size: 14px; overflow: hidden;
+        }
+        .sticky-header { cursor: move; height: 15px; background: rgba(0,0,0,0.1); margin: -10px -10px 5px -10px; }
+        .sticky-content { outline: none; min-height: 80px; }
+        .sticky-close { position: absolute; top: 2px; right: 5px; cursor: pointer; font-weight: bold; font-size: 12px; }
+
+        /* --- Overlays --- */
+        #text-input { position: fixed; background: transparent; color: white; border: 1px dashed #777; padding: 5px; display: none; z-index: 200; outline: none; font: 24px sans-serif; }
+        #laser-point { position: fixed; width: 12px; height: 12px; background: #ff4757; border-radius: 50%; pointer-events: none; display: none; z-index: 300; box-shadow: 0 0 10px #ff4757; }
+    </style>
+</head>
+<body id="body" class="bg-grid">
+
+    <!-- Sidebar -->
+    <div class="sidebar">
+        <button class="btn-icon active" onclick="setTool('brush', this)" title="Pen"><i data-feather="edit-2"></i></button>
+        <button class="btn-icon" onclick="setTool('highlighter', this)" title="Highlighter"><i data-feather="edit-3"></i></button>
+        <div class="divider" style="height:1px; width:100%;"></div>
+        <button class="btn-icon" onclick="setTool('line', this)" title="Line"><i data-feather="minus"></i></button>
+        <button class="btn-icon" onclick="setTool('rect', this)" title="Rectangle"><i data-feather="square"></i></button>
+        <button class="btn-icon" onclick="setTool('circle', this)" title="Circle"><i data-feather="circle"></i></button>
+        <button class="btn-icon" onclick="setTool('triangle', this)" title="Triangle"><i data-feather="triangle"></i></button>
+        <div class="divider" style="height:1px; width:100%;"></div>
+        <button class="btn-icon" onclick="setTool('text', this)" title="Type Text"><i data-feather="type"></i></button>
+        <button class="btn-icon" onclick="addSticky()" title="Sticky Note"><i data-feather="file-text"></i></button>
+        <button class="btn-icon" onclick="openModal('math')" title="Insert LaTeX"><i data-feather="sigma"></i></button>
+        <button class="btn-icon" onclick="openModal('graph')" title="Plot Graph"><i data-feather="activity"></i></button>
+        <div class="divider" style="height:1px; width:100%;"></div>
+        <button class="btn-icon" onclick="setTool('eraser', this)" title="Eraser"><i data-feather="box"></i></button>
+        <button class="btn-icon" onclick="setTool('laser', this)" title="Laser Pointer"><i data-feather="crosshair" style="color: #ff4757;"></i></button>
+    </div>
+
+    <!-- Top Navigation -->
+    <div class="top-bar">
+        <div class="panel">
+            <button onclick="changePage(-1)" class="btn-icon"><i data-feather="chevron-left"></i></button>
+            <span id="page-indicator" style="color:white; font-weight:bold; width: 60px; text-align: center;">1 / 1</span>
+            <button onclick="changePage(1)" class="btn-icon"><i data-feather="chevron-right"></i></button>
+            <button onclick="newPage()" class="btn-icon" title="New Page"><i data-feather="plus"></i></button>
+        </div>
+        
+        <div class="panel">
+            <button onclick="document.getElementById('file-upload').click()" class="btn-icon" title="Add Image"><i data-feather="image"></i></button>
+            <input type="file" id="file-upload" accept="image/*" style="display:none" onchange="uploadImage(this)">
+            
+            <div class="divider"></div>
+            <button onclick="saveProject()" class="btn-icon" title="Save Project (.json)"><i data-feather="save"></i></button>
+            <button onclick="document.getElementById('project-upload').click()" class="btn-icon" title="Load Project"><i data-feather="folder"></i></button>
+            <input type="file" id="project-upload" accept=".json" style="display:none" onchange="loadProject(this)">
+            <button onclick="downloadImage()" class="btn-icon" title="Export Image"><i data-feather="camera"></i></button>
+            
+            <div class="divider"></div>
+            <button onclick="undo()" class="btn-icon"><i data-feather="rotate-ccw"></i></button>
+            <button onclick="clearPage()" class="btn-icon" style="color: var(--danger);"><i data-feather="trash-2"></i></button>
+        </div>
+    </div>
+
+    <!-- Canvas & Layers -->
+    <div id="canvas-container">
+        <canvas id="board"></canvas>
+    </div>
+    <div id="sticky-container"></div> <!-- Container for sticky notes -->
+    <input type="text" id="text-input">
+    <div id="laser-point"></div>
+
+    <!-- Math Modal -->
+    <div id="math-modal" class="modal">
+        <h3 style="color:white; margin-top:0;">Insert Math</h3>
+        <input type="text" id="math-input" placeholder="\sqrt{x^2 + y^2}" oninput="previewMath()">
+        <div id="math-preview" style="color:white; min-height:40px; display:flex; justify-content:center; align-items:center; margin-bottom:10px;"></div>
+        <div class="modal-btns">
+            <button onclick="closeModal('math')" style="background:none; border:none; color:#aaa; cursor:pointer;">Cancel</button>
+            <button onclick="insertMath()" class="primary-btn">Insert</button>
+        </div>
+    </div>
+
+    <!-- Graph Modal -->
+    <div id="graph-modal" class="modal">
+        <h3 style="color:white; margin-top:0;">Plot Function</h3>
+        <p style="color:#aaa; font-size:0.8rem; margin-top:-10px;">y = f(x). Example: Math.sin(x) or x*x/10</p>
+        <input type="text" id="graph-input" placeholder="x*x/50">
+        <div class="modal-btns">
+            <button onclick="drawAxis()" class="btn-icon" style="font-size:0.8rem; width:auto;">Draw Axis Only</button>
+            <button onclick="closeModal('graph')" style="background:none; border:none; color:#aaa; cursor:pointer;">Cancel</button>
+            <button onclick="plotGraph()" class="primary-btn">Plot</button>
+        </div>
+    </div>
+
+    <!-- Bottom Tools -->
+    <div class="bottom-bar">
+        <div class="panel" style="border-radius: 50px;">
+            <div class="color-btn active" style="background: #ffffff;" onclick="setColor('#ffffff', this)"></div>
+            <div class="color-btn" style="background: #ff4757;" onclick="setColor('#ff4757', this)"></div>
+            <div class="color-btn" style="background: #2ed573;" onclick="setColor('#2ed573', this)"></div>
+            <div class="color-btn" style="background: #ffa502;" onclick="setColor('#ffa502', this)"></div>
+            <div class="color-btn" style="background: #1e90ff;" onclick="setColor('#1e90ff', this)"></div>
+            <div class="divider"></div>
+            <input type="range" min="2" max="30" value="3" oninput="setLineWidth(this.value)" style="width: 80px;">
+        </div>
+    </div>
+
+    <script>
+        feather.replace();
+
+        // --- Core & State ---
+        const canvas = document.getElementById('board');
+        const ctx = canvas.getContext('2d');
+        const stickyContainer = document.getElementById('sticky-container');
+        
+        let state = {
+            painting: false,
+            tool: 'brush',
+            color: '#ffffff',
+            lineWidth: 3,
+            pages: [null], // Array of DataURLs
+            currentPage: 0,
+            history: [], // Current page undo stack
+            historyStep: -1
+        };
+
+        let startPos = {x:0, y:0};
+        let snapshot;
+
+        // --- Initialization ---
+        function resize() {
+            const temp = ctx.getImageData(0,0, canvas.width, canvas.height);
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+            if(canvas.width > 0) ctx.putImageData(temp, 0, 0);
+            restoreContext();
+        }
+        window.addEventListener('resize', resize);
+        
+        function restoreContext() {
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+            ctx.lineWidth = state.lineWidth;
+            ctx.strokeStyle = state.color;
+            ctx.fillStyle = state.color;
+            ctx.font = "24px 'Segoe UI', sans-serif";
+        }
+        resize();
+        saveHistory();
+
+        // --- Drawing Engine ---
+        const getPos = (e) => ({
+            x: e.clientX || e.touches[0].clientX,
+            y: e.clientY || e.touches[0].clientY
+        });
+
+        const startDraw = (e) => {
+            if (state.tool === 'text') return handleText(e);
+            state.painting = true;
+            const pos = getPos(e);
+            startPos = pos;
+            ctx.beginPath();
+            
+            if (['brush', 'eraser', 'highlighter'].includes(state.tool)) {
+                ctx.moveTo(pos.x, pos.y);
+            } else {
+                snapshot = ctx.getImageData(0, 0, canvas.width, canvas.height);
+            }
+        };
+
+        const draw = (e) => {
+            if (state.tool === 'laser') {
+                const p = getPos(e);
+                const l = document.getElementById('laser-point');
+                l.style.display = 'block'; l.style.left = p.x+'px'; l.style.top = p.y+'px';
+                return;
+            }
+            if (!state.painting) return;
+            const pos = getPos(e);
+
+            if (['brush', 'eraser', 'highlighter'].includes(state.tool)) {
+                ctx.lineTo(pos.x, pos.y);
+                ctx.stroke();
+            } else {
+                ctx.putImageData(snapshot, 0, 0);
+                ctx.beginPath();
+                if (state.tool === 'line') {
+                    ctx.moveTo(startPos.x, startPos.y); ctx.lineTo(pos.x, pos.y);
+                } else if (state.tool === 'rect') {
+                    ctx.strokeRect(startPos.x, startPos.y, pos.x - startPos.x, pos.y - startPos.y);
+                } else if (state.tool === 'circle') {
+                    const r = Math.hypot(pos.x - startPos.x, pos.y - startPos.y);
+                    ctx.arc(startPos.x, startPos.y, r, 0, 2 * Math.PI);
+                } else if (state.tool === 'triangle') {
+                    ctx.moveTo(startPos.x + (pos.x - startPos.x)/2, startPos.y);
+                    ctx.lineTo(startPos.x, pos.y);
+                    ctx.lineTo(pos.x, pos.y);
+                    ctx.closePath();
+                }
+                ctx.stroke();
+            }
+        };
+
+        const endDraw = () => {
+            if (state.painting) {
+                state.painting = false;
+                ctx.beginPath();
+                saveHistory();
+                savePage();
+            }
+        };
+
+        // --- Tool Management ---
+        function setTool(name, btn) {
+            state.tool = name;
+            document.querySelectorAll('.sidebar .btn-icon').forEach(b => b.classList.remove('active'));
+            if(btn) btn.classList.add('active');
+            
+            document.getElementById('laser-point').style.display = 'none';
+            canvas.style.cursor = name === 'laser' ? 'none' : 'crosshair';
+
+            ctx.globalCompositeOperation = 'source-over';
+            ctx.globalAlpha = 1.0;
+
+            if (name === 'eraser') {
+                ctx.globalCompositeOperation = 'destination-out';
+            } else if (name === 'highlighter') {
+                ctx.globalCompositeOperation = 'screen'; // Blends nicely on dark bg
+                ctx.globalAlpha = 0.5;
+                ctx.lineWidth = 15;
+                ctx.strokeStyle = state.color; // Usually use bright colors
+            } else {
+                restoreContext(); // Reset width/color
+            }
+        }
+
+        function setColor(c, btn) {
+            state.color = c;
+            restoreContext();
+            document.querySelectorAll('.color-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            if(state.tool === 'eraser') setTool('brush', document.querySelector('.sidebar .btn-icon'));
+        }
+
+        function setLineWidth(w) { state.lineWidth = w; ctx.lineWidth = w; }
+
+        // --- Text Tool ---
+        function handleText(e) {
+            const pos = getPos(e);
+            const input = document.getElementById('text-input');
+            input.style.display = 'block';
+            input.style.left = pos.x + 'px'; input.style.top = pos.y + 'px';
+            input.value = ""; input.focus();
+            
+            const finish = () => {
+                if(input.value.trim()) {
+                    ctx.globalAlpha = 1;
+                    ctx.fillStyle = state.color;
+                    ctx.fillText(input.value, pos.x, pos.y + 8);
+                    saveHistory(); savePage();
+                }
+                input.style.display = 'none';
+                input.onblur = null;
+            };
+            input.onkeydown = (k) => { if(k.key === 'Enter') finish(); };
+            input.onblur = finish;
+        }
+
+        // --- Sticky Notes ---
+        function addSticky() {
+            const note = document.createElement('div');
+            note.className = 'sticky-note';
+            note.style.left = (window.innerWidth/2 - 75) + 'px';
+            note.style.top = (window.innerHeight/2 - 50) + 'px';
+            note.innerHTML = `
+                <div class="sticky-header"></div>
+                <div class="sticky-close" onclick="this.parentElement.remove()">✕</div>
+                <div class="sticky-content" contenteditable="true"></div>
+            `;
+            
+            // Drag Logic
+            const header = note.querySelector('.sticky-header');
+            let isDown = false, offset = [0,0];
+            
+            header.addEventListener('mousedown', (e) => {
+                isDown = true;
+                offset = [note.offsetLeft - e.clientX, note.offsetTop - e.clientY];
+            });
+            document.addEventListener('mouseup', () => isDown = false);
+            document.addEventListener('mousemove', (e) => {
+                if(isDown) {
+                    note.style.left = (e.clientX + offset[0]) + 'px';
+                    note.style.top = (e.clientY + offset[1]) + 'px';
+                }
+            });
+            stickyContainer.appendChild(note);
+        }
+
+        // --- Math & Graphing ---
+        function openModal(type) {
+            document.getElementById(type + '-modal').style.display = 'block';
+            if(type==='math') document.getElementById('math-input').focus();
+            if(type==='graph') document.getElementById('graph-input').focus();
+        }
+        function closeModal(type) { document.getElementById(type + '-modal').style.display = 'none'; }
+
+        function previewMath() {
+            const val = document.getElementById('math-input').value;
+            try { katex.render(val, document.getElementById('math-preview')); } catch(e){}
+        }
+
+        function insertMath() {
+            const val = document.getElementById('math-input').value;
+            const img = new Image();
+            img.src = "https://latex.codecogs.com/png.latex?\\huge \\color{white} " + encodeURIComponent(val);
+            img.onload = () => {
+                ctx.globalAlpha = 1;
+                ctx.drawImage(img, canvas.width/2 - img.width/2, canvas.height/2 - img.height/2);
+                saveHistory(); savePage();
+                closeModal('math');
+            };
+        }
+
+        function drawAxis() {
+            const cx = canvas.width/2, cy = canvas.height/2;
+            ctx.beginPath(); ctx.strokeStyle = 'rgba(255,255,255,0.5)'; ctx.lineWidth = 2;
+            ctx.moveTo(0, cy); ctx.lineTo(canvas.width, cy); // X
+            ctx.moveTo(cx, 0); ctx.lineTo(cx, canvas.height); // Y
+            ctx.stroke();
+            closeModal('graph');
+            saveHistory(); savePage();
+        }
+
+        function plotGraph() {
+            const eq = document.getElementById('graph-input').value;
+            const cx = canvas.width/2, cy = canvas.height/2;
+            const scale = 40; // Pixels per unit
+            
+            drawAxis(); // Base
+            ctx.beginPath();
+            ctx.strokeStyle = state.color;
+            ctx.lineWidth = 3;
+            
+            for (let i = 0; i <= canvas.width; i+=2) {
+                // Convert screen X to logical X
+                let x = (i - cx) / scale;
+                try {
+                    // Evaluate y. Note: security risk in production, use parser instead of eval
+                    // For this demo, we expose Math object
+                    let y = eval(eq.replace(/x/g, `(${x})`).replace(/sin/g, 'Math.sin').replace(/cos/g, 'Math.cos').replace(/tan/g, 'Math.tan'));
+                    
+                    // Convert logical Y to screen Y
+                    let screenY = cy - (y * scale);
+                    if (i===0) ctx.moveTo(i, screenY);
+                    else ctx.lineTo(i, screenY);
+                } catch(e) { console.log(e); }
+            }
+            ctx.stroke();
+            closeModal('graph');
+            saveHistory(); savePage();
+        }
+
+        // --- File I/O ---
+        function uploadImage(input) {
+            const f = input.files[0];
+            if(!f) return;
+            const r = new FileReader();
+            r.onload = (e) => {
+                const img = new Image();
+                img.onload = () => {
+                    // Fit to screen logic
+                    const scale = Math.min(canvas.width/img.width, canvas.height/img.height) * 0.9;
+                    ctx.globalAlpha = 1;
+                    ctx.drawImage(img, (canvas.width - img.width*scale)/2, (canvas.height - img.height*scale)/2, img.width*scale, img.height*scale);
+                    saveHistory(); savePage();
+                };
+                img.src = e.target.result;
+            };
+            r.readAsDataURL(f);
+        }
+
+        function downloadImage() {
+            const link = document.createElement('a');
+            link.download = `board-${Date.now()}.png`;
+            const t = document.createElement('canvas');
+            t.width = canvas.width; t.height = canvas.height;
+            const tc = t.getContext('2d');
+            tc.fillStyle = '#1e1e2f';
+            tc.fillRect(0,0,t.width,t.height);
+            tc.drawImage(canvas, 0, 0);
+            link.href = t.toDataURL();
+            link.click();
+        }
+
+        function saveProject() {
+            const data = JSON.stringify({ pages: state.pages, notes: stickyContainer.innerHTML });
+            const blob = new Blob([data], {type: "application/json"});
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url; a.download = "lesson_project.json";
+            a.click();
+        }
+
+        function loadProject(input) {
+            const f = input.files[0];
+            if(!f) return;
+            const r = new FileReader();
+            r.onload = (e) => {
+                const data = JSON.parse(e.target.result);
+                state.pages = data.pages || [null];
+                state.currentPage = 0;
+                if(data.notes) stickyContainer.innerHTML = data.notes;
+                
+                // Re-bind listeners to new stickies
+                document.querySelectorAll('.sticky-note').forEach(n => {
+                    const h = n.querySelector('.sticky-header');
+                    let isDown=false, off=[0,0];
+                    h.addEventListener('mousedown',ev=>{isDown=true;off=[n.offsetLeft-ev.clientX,n.offsetTop-ev.clientY];});
+                    document.addEventListener('mouseup',()=>isDown=false);
+                    document.addEventListener('mousemove',ev=>{if(isDown){n.style.left=(ev.clientX+off[0])+'px';n.style.top=(ev.clientY+off[1])+'px'}});
+                });
+                
+                loadPageCanvas(0);
+                updateIndicator();
+            };
+            r.readAsText(f);
+        }
+
+        // --- Pagination ---
+        function savePage() { state.pages[state.currentPage] = canvas.toDataURL(); }
+        function newPage() { state.pages.push(null); changePage(1000); } // Go to last
+        
+        function changePage(dir) {
+            savePage();
+            let next = state.currentPage + dir;
+            if(next < 0) next = 0;
+            if(next >= state.pages.length) next = state.pages.length - 1;
+            
+            state.currentPage = next;
+            loadPageCanvas(next);
+            updateIndicator();
+        }
+        
+        function loadPageCanvas(idx) {
+            ctx.clearRect(0,0,canvas.width, canvas.height);
+            state.history = []; state.historyStep = -1; // Reset undo for new page
+            
+            if(state.pages[idx]) {
+                const img = new Image();
+                img.onload = () => ctx.drawImage(img,0,0);
+                img.src = state.pages[idx];
+                saveHistory();
+            } else {
+                saveHistory();
+            }
+        }
+        
+        function updateIndicator() {
+            document.getElementById('page-indicator').innerText = `${state.currentPage+1} / ${state.pages.length}`;
+        }
+
+        function clearPage() {
+            if(confirm('Clear Page?')) { ctx.clearRect(0,0,canvas.width, canvas.height); saveHistory(); savePage(); }
+        }
+
+        // --- History ---
+        function saveHistory() {
+            state.historyStep++;
+            if(state.historyStep < state.history.length) state.history.length = state.historyStep;
+            state.history.push(canvas.toDataURL());
+        }
+        function undo() {
+            if(state.historyStep > 0) {
+                state.historyStep--;
+                restoreImg(state.history[state.historyStep]);
+            }
+        }
+        function restoreImg(url) {
+            const img = new Image(); img.src = url;
+            img.onload = () => {
+                ctx.clearRect(0,0,canvas.width, canvas.height);
+                ctx.globalCompositeOperation = 'source-over';
+                ctx.globalAlpha = 1;
+                ctx.drawImage(img,0,0);
+                savePage();
+                restoreContext(); // Reset tools
+            };
+        }
+
+        // --- Event Listeners ---
+        canvas.addEventListener('mousedown', startDraw);
+        canvas.addEventListener('mousemove', draw);
+        window.addEventListener('mouseup', endDraw);
+        canvas.addEventListener('touchstart', e=>{e.preventDefault(); startDraw(e)}, {passive:false});
+        canvas.addEventListener('touchmove', e=>{e.preventDefault(); draw(e)}, {passive:false});
+        canvas.addEventListener('touchend', endDraw);
+
+        // Shortcuts
+        window.addEventListener('keydown', e => {
+            if((e.ctrlKey||e.metaKey) && e.key==='z') undo();
+            if((e.ctrlKey||e.metaKey) && e.key==='s') { e.preventDefault(); saveProject(); }
+        });
+
+    </script>
+</body>
+</html>

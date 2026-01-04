@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Bank Details • Tuts</title>
+    <link rel="stylesheet" href="css/main.css">
+    <script src="https://unpkg.com/feather-icons"></script>
+</head>
+<body>
+    <div class="container">
+        <header class="flex" style="margin-bottom:2rem">
+            <button onclick="history.back()" class="btn-icon"><i data-feather="arrow-left"></i></button>
+            <h2>Banking Details</h2>
+            <div style="width:24px"></div>
+        </header>
+
+        <form id="bankForm">
+            <div class="input-group">
+                <input type="text" id="accHolder" required placeholder=" ">
+                <label>Account Holder</label>
+            </div>
+            <div class="input-group">
+                <select id="bankName" style="width:100%; padding:1.2rem; background:rgba(255,255,255,0.05); border:1px solid var(--glass-border); border-radius:16px; color:var(--text)">
+                    <option value="" disabled selected>Select Bank</option>
+                    <option value="Capitec">Capitec Bank</option>
+                    <option value="FNB">FNB</option>
+                    <option value="Standard Bank">Standard Bank</option>
+                    <option value="ABSA">ABSA</option>
+                </select>
+            </div>
+            <div class="input-group">
+                <input type="tel" id="accNum" required placeholder=" ">
+                <label>Account Number</label>
+            </div>
+            <div class="input-group">
+                <input type="tel" id="branch" required placeholder=" ">
+                <label>Branch Code</label>
+            </div>
+            <button type="submit" class="btn btn-primary" style="width:100%; margin-top:1rem">Save Details</button>
+        </form>
+    </div>
+    <script src="js/auth.js"></script>
+    <script src="js/fin.js"></script>
+    <script>
+        document.getElementById('bankForm').onsubmit = async (e) => {
+            e.preventDefault();
+            const user = getCurrentUser();
+            
+            const bankData = {
+                user_id: user.id,
+                bank_name: document.getElementById('bankName').value,
+                account_number: document.getElementById('accNum').value,
+                branch_code: document.getElementById('branch').value
+            };
+
+            const res = await fetch(`${API_URL}/update_profile.php`, {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify(bankData)
+            });
+            
+            const result = await res.json();
+            if(result.success) {
+                alert('Banking details saved!');
+                history.back();
+            }
+        };
+    </script>
+</body>
+</html>

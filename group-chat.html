@@ -1,0 +1,779 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>Study Groups • Tuts</title>
+    <script src="https://unpkg.com/feather-icons"></script>
+    
+    <style>
+        :root {
+            --primary: #6366f1;
+            --primary-dark: #4f46e5;
+            --success: #22c55e;
+            --error: #ef4444;
+            --bg: #f8fafc;
+            --bg-soft: #f1f5f9;
+            --text: #0f172a;
+            --text-light: #64748b;
+            --border: #e2e8f0;
+            --bubble-mine: #6366f1;
+            --bubble-other: #ffffff;
+            --bubble-other-border: #e2e8f0;
+        }
+
+        * { margin:0; padding:0; box-sizing:border-box; }
+        body {
+            font-family: system-ui, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        .view {
+            position: absolute;
+            inset: 0;
+            transition: transform 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+            display: flex;
+            flex-direction: column;
+        }
+
+        .view.hidden { transform: translateX(100%); }
+
+        .header {
+            padding: 1rem 1.5rem;
+            background: white;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            flex-shrink: 0;
+            z-index: 10;
+        }
+
+        .back-btn {
+            background: none;
+            border: none;
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            display: grid;
+            place-items: center;
+            color: var(--text-light);
+            cursor: pointer;
+        }
+
+        .back-btn:hover { background: rgba(0,0,0,0.06); }
+
+        .groups-container {
+            flex: 1;
+            overflow-y: auto;
+            padding: 1rem;
+        }
+
+        .group-card {
+            background: white;
+            border-radius: 14px;
+            padding: 1.25rem;
+            margin-bottom: 1rem;
+            border: 1px solid var(--border);
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .group-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(0,0,0,0.1);
+        }
+
+        .subject-tag {
+            display: inline-block;
+            padding: 0.35rem 0.9rem;
+            background: var(--primary);
+            color: white;
+            border-radius: 999px;
+            font-size: 0.78rem;
+            font-weight: 600;
+            margin-bottom: 0.6rem;
+        }
+
+        .private-badge {
+            background: #f97316;
+            color: white;
+            padding: 0.2rem 0.6rem;
+            border-radius: 6px;
+            font-size: 0.7rem;
+            margin-left: 0.5rem;
+        }
+
+        .join-btn, .leave-btn {
+            padding: 0.6rem 1.2rem;
+            border: none;
+            border-radius: 10px;
+            font-weight: 600;
+            cursor: pointer;
+            font-size: 0.9rem;
+            transition: all 0.2s;
+        }
+
+        .join-btn {
+            background: var(--primary);
+            color: white;
+        }
+
+        .join-btn:hover { background: var(--primary-dark); }
+
+        .leave-btn {
+            background: var(--error);
+            color: white;
+        }
+
+        .leave-btn:hover { background: #dc2626; }
+
+        .already {
+            background: #64748b;
+            color: white;
+            cursor: default;
+        }
+
+        /* ── Toast Notifications ── */
+        #toastContainer {
+            position: fixed;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 2000;
+            pointer-events: none;
+        }
+
+        .toast {
+            background: rgba(30, 41, 59, 0.95);
+            color: white;
+            padding: 12px 24px;
+            border-radius: 12px;
+            margin: 8px auto;
+            font-weight: 500;
+            box-shadow: 0 8px 25px rgba(0,0,0,0.25);
+            backdrop-filter: blur(8px);
+            opacity: 0;
+            transform: translateY(-20px);
+            transition: all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            max-width: 90vw;
+        }
+
+        .toast.show {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .toast.success { background: rgba(34, 197, 94, 0.9); }
+        .toast.info    { background: rgba(99, 102, 241, 0.9); }
+        .toast.error   { background: rgba(239, 68, 68, 0.9); }
+
+        /* ── Message Animation ── */
+        .message {
+            max-width: 82%;
+            padding: 0.9rem 1.25rem;
+            border-radius: 20px;
+            line-height: 1.4;
+            opacity: 0;
+            transform: translateY(20px);
+            transition: all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        .message.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .message.mine {
+            align-self: flex-end;
+            background: var(--bubble-mine);
+            color: white;
+            border-bottom-right-radius: 6px;
+        }
+
+        .message.other {
+            align-self: flex-start;
+            background: var(--bubble-other);
+            border: 1px solid var(--bubble-other-border);
+            border-bottom-left-radius: 6px;
+        }
+
+        .message-sender {
+            font-size: 0.78rem;
+            font-weight: 600;
+            margin-bottom: 0.4rem;
+            opacity: 0.9;
+        }
+
+        .message.other .message-sender { color: var(--primary); }
+
+        .message-time {
+            font-size: 0.68rem;
+            opacity: 0.7;
+            margin-top: 0.35rem;
+            display: block;
+            text-align: right;
+        }
+
+        .chat-container {
+            flex: 1;
+            overflow-y: auto;
+            padding: 1rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.9rem;
+            background: linear-gradient(to bottom, #f9fafb, #ffffff);
+        }
+
+        .chat-input-container {
+            padding: 0.8rem 1rem;
+            background: white;
+            border-top: 1px solid var(--border);
+            flex-shrink: 0;
+        }
+
+        .chat-input-wrapper {
+            display: flex;
+            align-items: center;
+            gap: 0.8rem;
+            background: var(--bg-soft);
+            border-radius: 999px;
+            padding: 0.5rem 1rem;
+        }
+
+        .chat-input {
+            flex: 1;
+            border: none;
+            background: transparent;
+            font-size: 1rem;
+            outline: none;
+        }
+
+        .send-btn {
+            background: var(--primary);
+            color: white;
+            border: none;
+            width: 42px;
+            height: 42px;
+            border-radius: 50%;
+            display: grid;
+            place-items: center;
+            cursor: pointer;
+        }
+
+        .send-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+        .sheet-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.45);
+            backdrop-filter: blur(3px);
+            z-index: 1000;
+            display: none;
+        }
+
+        .bottom-sheet {
+            position: fixed;
+            bottom: 0; left: 0; right: 0;
+            background: white;
+            border-radius: 28px 28px 0 0;
+            max-height: 90vh;
+            overflow-y: auto;
+            transform: translateY(100%);
+            transition: transform 0.4s cubic-bezier(0.32, 0.72, 0, 1);
+            z-index: 1001;
+        }
+
+        .bottom-sheet.active { transform: translateY(0); }
+
+        .drag-handle {
+            width: 42px;
+            height: 5px;
+            background: var(--border);
+            border-radius: 999px;
+            margin: 1.2rem auto;
+        }
+
+        .sheet-header {
+            padding: 0 1.5rem 1rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .sheet-title { font-size: 1.4rem; font-weight: 700; }
+
+        .input-group {
+            margin: 1.4rem 1.5rem;
+        }
+
+        label {
+            display: block;
+            font-size: 0.9rem;
+            font-weight: 600;
+            margin-bottom: 0.6rem;
+        }
+
+        input, textarea {
+            width: 100%;
+            padding: 12px 16px;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            font-size: 1rem;
+        }
+
+        textarea { min-height: 90px; resize: vertical; }
+
+        .subject-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(90px, 1fr));
+            gap: 12px;
+            margin-top: 0.6rem;
+        }
+
+        .subject-btn {
+            aspect-ratio: 1;
+            border: 2px solid var(--border);
+            border-radius: 14px;
+            background: white;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            font-size: 0.85rem;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .subject-btn.selected {
+            border-color: var(--primary);
+            background: rgba(99,102,241,0.08);
+            color: var(--primary);
+        }
+
+        .toggle-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1rem;
+            background: var(--bg-soft);
+            border-radius: 12px;
+            margin: 1.2rem 1.5rem;
+        }
+
+        .toggle-switch {
+            position: relative;
+            width: 48px;
+            height: 26px;
+        }
+
+        .toggle-switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            inset: 0;
+            background-color: #cbd5e1;
+            border-radius: 34px;
+            transition: .3s;
+        }
+
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 20px;
+            width: 20px;
+            left: 3px;
+            bottom: 3px;
+            background-color: white;
+            border-radius: 50%;
+            transition: .3s;
+        }
+
+        input:checked + .slider { background-color: var(--primary); }
+        input:checked + .slider:before { transform: translateX(22px); }
+
+        .btn-create {
+            margin: 1.5rem;
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 1rem;
+            border-radius: 14px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            cursor: pointer;
+            width: calc(100% - 3rem);
+        }
+
+        .loading, .error-msg {
+            text-align: center;
+            padding: 3rem;
+            color: var(--text-light);
+        }
+
+        .error-msg { color: var(--error); }
+    </style>
+</head>
+<body>
+
+<!-- Toast Container -->
+<div id="toastContainer"></div>
+
+<!-- Groups List View -->
+<div id="groupsView" class="view">
+    <div class="header">
+        <h2>Study Groups</h2>
+        <button class="back-btn" onclick="openCreateSheet()">
+            <i data-feather="plus-circle"></i>
+        </button>
+    </div>
+
+    <div class="groups-container" id="groupsContainer">
+        <div class="loading">Loading groups...</div>
+    </div>
+</div>
+
+<!-- Chat View -->
+<div id="chatView" class="view hidden">
+    <div class="header">
+        <button class="back-btn" onclick="showGroupsView()">
+            <i data-feather="arrow-left"></i>
+        </button>
+        <div class="group-info" style="flex:1">
+            <div class="group-title" id="currentGroupTitle">Group</div>
+            <div class="group-meta" id="currentGroupMeta">Loading...</div>
+        </div>
+    </div>
+
+    <div class="chat-container" id="chatMessages">
+        <div class="loading">Loading messages...</div>
+    </div>
+
+    <div class="chat-input-container">
+        <div class="chat-input-wrapper">
+            <input type="text" class="chat-input" id="messageInput" placeholder="Type a message..."/>
+            <button class="send-btn" id="sendBtn" disabled>
+                <i data-feather="send"></i>
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- Create Group Bottom Sheet -->
+<div id="sheetOverlay" class="sheet-overlay" onclick="closeCreateSheet()"></div>
+<div id="createSheet" class="bottom-sheet">
+    <div class="drag-handle"></div>
+
+    <div class="sheet-header">
+        <h2 class="sheet-title">Create Study Group</h2>
+        <button class="back-btn" onclick="closeCreateSheet()">×</button>
+    </div>
+
+    <div class="input-group">
+        <label>Subject *</label>
+        <div class="subject-grid">
+            <button class="subject-btn" data-value="Mathematics" onclick="selectSubject(this)">Math</button>
+            <button class="subject-btn" data-value="Physics" onclick="selectSubject(this)">Physics</button>
+            <button class="subject-btn" data-value="Chemistry" onclick="selectSubject(this)">Chemistry</button>
+            <button class="subject-btn" data-value="Biology" onclick="selectSubject(this)">Biology</button>
+            <button class="subject-btn" data-value="English" onclick="selectSubject(this)">English</button>
+            <button class="subject-btn" data-value="Programming" onclick="selectSubject(this)">Programming</button>
+            <button class="subject-btn" data-value="Other" onclick="selectSubject(this)">Other</button>
+        </div>
+    </div>
+
+    <div class="input-group">
+        <label>Group Title *</label>
+        <input type="text" id="groupTitle" placeholder="e.g. Calculus II – Integrals & Series"/>
+    </div>
+
+    <div class="toggle-row">
+        <span>Private group</span>
+        <label class="toggle-switch">
+            <input type="checkbox" id="isPrivate">
+            <span class="slider"></span>
+        </label>
+    </div>
+
+    <button class="btn-create" id="createGroupBtn">Create Group</button>
+</div>
+
+<script>
+const API_BASE = '/api/groups.php'; // adjust if needed
+
+let currentGroupId = null;
+
+// ── Toast Notification ──
+function showToast(message, type = 'info', duration = 2800) {
+    const container = document.getElementById('toastContainer');
+    const toast = document.createElement('div');
+    toast.className = `toast ${type}`;
+    toast.innerHTML = `
+        ${type === 'success' ? '<i data-feather="check-circle"></i>' : ''}
+        ${type === 'error'   ? '<i data-feather="alert-triangle"></i>' : ''}
+        ${message}
+    `;
+    
+    container.appendChild(toast);
+    setTimeout(() => toast.classList.add('show'), 10);
+    
+    setTimeout(() => {
+        toast.classList.remove('show');
+        setTimeout(() => toast.remove(), 500);
+    }, duration);
+
+    feather.replace();
+}
+
+// ── Helpers ──
+function $(id) { return document.getElementById(id); }
+
+async function apiRequest(endpoint = '', method = 'GET', body = null) {
+    try {
+        const options = {
+            method,
+            headers: { 'Content-Type': 'application/json' },
+        };
+        if (body) options.body = JSON.stringify(body);
+
+        const response = await fetch(`${API_BASE}${endpoint ? '/' + endpoint : ''}`, options);
+        const data = await response.json();
+
+        if (!response.ok || !data.success) {
+            throw new Error(data.message || 'Request failed');
+        }
+        return data;
+    } catch (err) {
+        showToast(err.message || 'Connection error', 'error');
+        throw err;
+    }
+}
+
+// ── Load Groups ──
+async function loadGroups() {
+    const container = $('groupsContainer');
+    container.innerHTML = '<div class="loading">Loading groups...</div>';
+
+    try {
+        const { data: groups } = await apiRequest();
+
+        container.innerHTML = groups.length === 0 
+            ? '<div class="loading">No groups found. Create one!</div>'
+            : '';
+
+        groups.forEach(group => {
+            const isMember = group.is_member == 1;
+            const isHost   = group.is_host == 1;
+
+            const card = document.createElement('div');
+            card.className = 'group-card';
+
+            card.innerHTML = `
+                <div class="subject-tag">${group.subject}</div>
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:0.8rem;">
+                    <h3 style="flex:1;margin:0;font-size:1.15rem;">${group.title}</h3>
+                    ${group.is_private ? '<span class="private-badge">Private</span>' : ''}
+                </div>
+                <div style="margin:0.9rem 0;color:#64748b;font-size:0.9rem;">
+                    ${group.current_members || 0}/${group.max_members} members • 
+                    ${group.status === 'active' ? 'Live now' : group.status}
+                </div>
+                <div style="display:flex; gap:0.8rem; margin-top:1rem;">
+                    ${isHost 
+                        ? '<span style="color:var(--primary);font-weight:600;padding:0.6rem 1rem;">You are Host</span>'
+                        : (isMember 
+                            ? `<button class="leave-btn" onclick="leaveGroup(${group.id})">Leave Group</button>`
+                            : `<button class="join-btn" onclick="joinGroup(${group.id})">Join Group</button>`
+                        )
+                    }
+                </div>
+            `;
+
+            card.addEventListener('click', (e) => {
+                if (e.target.tagName !== 'BUTTON') {
+                    openGroupChat(group.id);
+                }
+            });
+
+            container.appendChild(card);
+        });
+
+        feather.replace();
+    } catch (err) {
+        container.innerHTML = `<div class="error-msg">Failed to load groups</div>`;
+    }
+}
+
+// ── Join / Leave ──
+async function joinGroup(groupId) {
+    if (!confirm("Do you want to join this group?")) return;
+    try {
+        await apiRequest(`${groupId}/join`, 'POST');
+        showToast("Welcome to the group! ✓", "success");
+        loadGroups();
+    } catch {}
+}
+
+async function leaveGroup(groupId) {
+    if (!confirm("Are you sure you want to leave this group?")) return;
+    try {
+        await apiRequest(`${groupId}/leave`, 'POST');
+        showToast("You've left the group", "info");
+        loadGroups();
+    } catch {}
+}
+
+// ── Create Group ──
+async function createGroup() {
+    const title = $('groupTitle').value.trim();
+    const subjectBtn = document.querySelector('.subject-btn.selected');
+    const subject = subjectBtn ? subjectBtn.dataset.value : '';
+
+    if (!subject) return showToast("Please select a subject", "error");
+    if (title.length < 5) return showToast("Title is too short", "error");
+
+    try {
+        await apiRequest('', 'POST', {
+            title,
+            subject,
+            is_private: $('isPrivate').checked
+        });
+        showToast("Group created successfully! 🎉", "success");
+        closeCreateSheet();
+        loadGroups();
+    } catch {}
+}
+
+// ── Chat ──
+async function openGroupChat(groupId) {
+    currentGroupId = groupId;
+    $('groupsView').classList.add('hidden');
+    $('chatView').classList.remove('hidden');
+
+    $('chatMessages').innerHTML = '<div class="loading">Loading messages...</div>';
+
+    try {
+        const groupRes = await apiRequest(groupId);
+        const group = groupRes.data;
+
+        $('currentGroupTitle').textContent = group.title;
+        $('currentGroupMeta').textContent = 
+            `${group.current_members || 0} members • ${group.status === 'active' ? 'Live' : group.status}`;
+
+        const msgRes = await apiRequest(`${groupId}/messages`);
+        const messages = msgRes.data || [];
+
+        $('chatMessages').innerHTML = '';
+        messages.reverse().forEach(msg => {
+            addMessage({
+                sender: msg.display_name || msg.username || 'User',
+                content: msg.content,
+                time: new Date(msg.created_at).toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'}),
+                mine: msg.sender_id == 1 // ← REPLACE with real current user id
+            });
+        });
+    } catch {
+        $('chatMessages').innerHTML = '<div class="error-msg">Failed to load chat</div>';
+    }
+}
+
+function addMessage({sender, content, time, mine}) {
+    const container = $('chatMessages');
+    const div = document.createElement('div');
+    div.className = `message ${mine ? 'mine' : 'other'}`;
+    div.innerHTML = `
+        ${!mine ? `<div class="message-sender">${sender}</div>` : ''}
+        <div>${content}</div>
+        <span class="message-time">${time}</span>
+    `;
+    
+    container.appendChild(div);
+    setTimeout(() => div.classList.add('visible'), 50);
+    
+    container.scrollTo({
+        top: container.scrollHeight,
+        behavior: 'smooth'
+    });
+}
+
+// ── Message Input ──
+const input = $('messageInput');
+const sendBtn = $('sendBtn');
+
+input.addEventListener('input', () => {
+    sendBtn.disabled = input.value.trim().length === 0;
+});
+
+input.addEventListener('keypress', e => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        sendMessage();
+    }
+});
+
+async function sendMessage() {
+    const content = input.value.trim();
+    if (!content || !currentGroupId) return;
+
+    try {
+        await apiRequest(`${currentGroupId}/messages`, 'POST', { content });
+        input.value = '';
+        sendBtn.disabled = true;
+
+        // Refresh messages (polling)
+        const msgRes = await apiRequest(`${currentGroupId}/messages`);
+        const messages = msgRes.data || [];
+
+        $('chatMessages').innerHTML = '';
+        messages.reverse().forEach(msg => {
+            addMessage({
+                sender: msg.display_name || msg.username || 'User',
+                content: msg.content,
+                time: new Date(msg.created_at).toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'}),
+                mine: msg.sender_id == 1 // ← REPLACE with real user id
+            });
+        });
+    } catch {}
+}
+
+// ── Bottom Sheet ──
+function openCreateSheet() {
+    $('sheetOverlay').style.display = 'block';
+    $('createSheet').classList.add('active');
+    feather.replace();
+}
+
+function closeCreateSheet() {
+    $('sheetOverlay').style.display = 'none';
+    $('createSheet').classList.remove('active');
+    $('groupTitle').value = '';
+    document.querySelectorAll('.subject-btn').forEach(b => b.classList.remove('selected'));
+}
+
+function selectSubject(btn) {
+    document.querySelectorAll('.subject-btn').forEach(b => b.classList.remove('selected'));
+    btn.classList.add('selected');
+}
+
+// Init
+document.addEventListener('DOMContentLoaded', () => {
+    loadGroups();
+    $('createGroupBtn').onclick = createGroup;
+    feather.replace();
+});
+</script>
+</body>
+</html>

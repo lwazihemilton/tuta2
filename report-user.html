@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Report User • Tuts</title>
+    <link rel="stylesheet" href="css/main.css">
+    <script src="https://unpkg.com/feather-icons"></script>
+</head>
+<body>
+    <div class="container">
+        <header class="flex" style="margin-bottom:2rem">
+            <button onclick="history.back()" class="btn-icon"><i data-feather="x"></i></button>
+            <h2 style="color:var(--danger)">Report Issue</h2>
+            <div style="width:24px"></div>
+        </header>
+
+        <p class="text-muted" style="margin-bottom:2rem">We take safety seriously. Your report is anonymous.</p>
+
+        <form onsubmit="submitReport(event)">
+            <div class="input-group">
+                <select required style="width:100%; padding:1.2rem; background:rgba(255,255,255,0.05); border:1px solid var(--glass-border); border-radius:16px; color:var(--text)">
+                    <option value="" disabled selected>Reason for report</option>
+                    <option>Inappropriate Behavior</option>
+                    <option>Harassment / Bullying</option>
+                    <option>Did not show up</option>
+                    <option>Scam / Fraud</option>
+                </select>
+            </div>
+
+            <div class="input-group">
+                <textarea rows="5" required placeholder=" "></textarea>
+                <label>Describe what happened...</label>
+            </div>
+
+            <button type="submit" class="btn btn-primary" style="width:100%; background:var(--danger)">Submit Report</button>
+        </form>
+    </div>
+
+    <script src="js/fin.js"></script>
+    <script>
+        function submitReport(e) {
+            e.preventDefault();
+            // In a real app, this sends data to the admin dashboard
+            const reports = JSON.parse(localStorage.getItem('tuts_reports') || '[]');
+            reports.push({
+                id: Date.now(),
+                reason: e.target.querySelector('select').value,
+                reporter: 'You',
+                reported: 'User',
+                status: 'open'
+            });
+            localStorage.setItem('tuts_reports', JSON.stringify(reports));
+            
+            alert('Report submitted.');
+            window.location.href = 'dashboard.html';
+        }
+    </script>
+</body>
+</html>

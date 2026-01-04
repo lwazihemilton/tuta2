@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Edit Tutor • Admin</title>
+    <link rel="stylesheet" href="css/main.css">
+    <script src="https://unpkg.com/feather-icons"></script>
+    <style>.grid-2 { display:grid; grid-template-columns:1fr 1fr; gap:1rem; } @media(max-width:600px){.grid-2{grid-template-columns:1fr;}}</style>
+</head>
+<body style="background:var(--bg); color:white;">
+    <div class="container" style="max-width:900px; margin:2rem auto;">
+        <a href="admin.html" class="btn-icon glass"><i data-feather="arrow-left"></i></a>
+        <h1 class="gradient-text" style="text-align:center; margin:2rem 0;">Edit Tutor Profile</h1>
+
+        <form id="tutorForm">
+            <input type="hidden" id="userId">
+            <div class="grid-2">
+                <div class="input-group"><input id="fullName" required><label>Full Name</label></div>
+                <div class="input-group"><input id="email" required><label>Email</label></div>
+            </div>
+            <div class="grid-2">
+                <div class="input-group"><input id="phone"><label>Phone</label></div>
+                <div class="input-group"><input id="hourlyRate" type="number"><label>Hourly Rate (R)</label></div>
+            </div>
+            <div class="input-group"><input id="subjects"><label>Subjects</label></div>
+            <div class="input-group"><textarea id="experience" rows="4"></textarea><label>Bio / Experience</label></div>
+
+            <h3 style="margin:2rem 0 1rem;">Bank Details</h3>
+            <div class="grid-2">
+                <div class="input-group"><input id="bankName"><label>Bank Name</label></div>
+                <div class="input-group"><input id="accountHolder"><label>Account Holder</label></div>
+            </div>
+            <div class="grid-2">
+                <div class="input-group"><input id="accountNumber"><label>Account Number</label></div>
+                <div class="input-group"><input id="branchCode"><label>Branch Code</label></div>
+            </div>
+
+            <div style="margin:2rem 0;">
+                <label>Status:</label>
+                <select id="status" style="width:100%; padding:1rem; margin-top:0.5rem; border-radius:10px; background:rgba(255,255,255,0.1);">
+                    <option value="pending">Pending</option>
+                    <option value="verified">Verified</option>
+                    <option value="banned">Banned</option>
+                </select>
+            </div>
+
+            <button type="submit" class="btn btn-primary" style="width:100%; padding:1.4rem; margin-top:1rem;">
+                Save All Changes
+            </button>
+        </form>
+    </div>
+
+    <script src="js/auth.js"></script>
+    <script>
+        requireAuth(['admin']);
+        feather.replace();
+
+        const urlParams = new URLSearchParams(window.location.search);
+        const userId = urlParams.get('id');
+
+        fetch(`api/get_tutor_full.php?id=${userId}`)
+            .then(r => r.json())
+            .then(data => {
+                const u = data.user;
+                const p = data.profile;
+                const b = data.bank;
+
+                document.getElementById('userId').value = u.id;
+                document.getElementById('fullName').value = u.full_name;
+                document.getElementById('email').value = u.email;
+                document.getElementById('phone').value = u.phone || '';
+                document.getElementById('hourlyRate').value = p.hourly_rate;
+                document.getElementById('subjects').value = p.subjects;
+                document.getElementById('experience').value = p.experience_bio || '';
+                document.getElementById('status').value = u.status;
+
+                if (b) {
+                    document.getElementById('bankName').value = b.bank_name;
+                    document.getElementById('accountHolder').value = b.account_holder;
+                    document.getElementById('accountNumber').value = b.account_number;
+                    document.getElementById('branchCode').value = b.branch_code;
+                }
+            });
+
+        document.getElementById('tutorForm').onsubmit = async function(e) {
+            e.preventDefault();
+            const data = {
+                userId: document.getElementById('userId').value,
+                fullName: document.getElementById('fullName').value,
+                email: document.getElementById('email').value,
+                phone: document.getElementById('phone').value,
+                hourlyRate: document.getElementById('hourlyRate').value,
+                subjects: document.getElementById('subjects').value,
+                experience: document.getElementById('experience').value,
+                status: document.getElementById('status').value,
+                bank: {
+                    bankName: document.getElementById('bankName').value,
+                    accountHolder: document.getElementById('accountHolder').value,
+                    accountNumber: document.getElementById('accountNumber').value,
+                    branchCode: document.getElementById('branchCode').value
+                }
+            };
+
+            const res = await fetch('api/admin_update_tutor.php', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(data)
+            });
+            const result = await res.json();
+            alert(result.message);
+            if (result.success) window.location.href = 'admin.html';
+        };
+    </script>
+</body>
+</html>

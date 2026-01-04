@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Edit Profile • Tuts</title>
+    <script src="https://unpkg.com/feather-icons"></script>
+    <style>
+        :root {
+            --bg: #0f0f1e;
+            --glass: rgba(255, 255, 255, 0.03);
+            --glass-border: rgba(255, 255, 255, 0.08);
+            --primary: #6e56cf;
+            --primary-gradient: linear-gradient(135deg, #6e56cf 0%, #a777ff 100%);
+            --text-main: #ffffff;
+            --text-muted: #a0a0b0;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            background: var(--bg);
+            color: var(--text-main);
+            font-family: 'Segoe UI', system-ui, sans-serif;
+            margin: 0;
+            padding-bottom: 4rem;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 2rem 1.5rem;
+        }
+
+        /* --- Header --- */
+        header { display: flex; align-items: center; gap: 1rem; margin-bottom: 2rem; }
+        h2 { margin: 0; font-weight: 700; font-size: 1.8rem; background: var(--primary-gradient); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        
+        .btn-icon {
+            background: var(--glass);
+            border: 1px solid var(--glass-border);
+            color: white;
+            cursor: pointer;
+            width: 40px; height: 40px;
+            border-radius: 12px;
+            display: flex; align-items: center; justify-content: center;
+            transition: 0.2s;
+        }
+        .btn-icon:hover { background: rgba(255,255,255,0.1); transform: translateX(-2px); }
+
+        /* --- Cards & Sections --- */
+        .card {
+            background: var(--glass);
+            border: 1px solid var(--glass-border);
+            border-radius: 20px;
+            padding: 2rem;
+            margin-bottom: 1.5rem;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.2);
+        }
+
+        .section-title {
+            font-size: 1.1rem;
+            margin: 0 0 1.5rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            font-weight: 600;
+            border-bottom: 1px solid var(--glass-border);
+            padding-bottom: 1rem;
+        }
+
+        /* --- Avatar --- */
+        .avatar-wrapper {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin-bottom: 1rem;
+        }
+        .avatar-preview {
+            width: 120px; height: 120px;
+            border-radius: 50%;
+            background-color: #1a1a2e;
+            background-size: cover;
+            background-position: center;
+            border: 3px solid var(--primary);
+            box-shadow: 0 0 20px rgba(110, 86, 207, 0.3);
+            display: flex; align-items: center; justify-content: center;
+            font-size: 3rem; font-weight: bold; color: var(--text-muted);
+            margin-bottom: 1rem;
+        }
+        .upload-btn {
+            background: rgba(255,255,255,0.1);
+            color: white;
+            border: 1px solid var(--glass-border);
+            padding: 0.6rem 1.2rem;
+            border-radius: 50px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            display: flex; align-items: center; gap: 8px;
+            transition: 0.2s;
+        }
+        .upload-btn:hover { background: var(--primary); border-color: var(--primary); }
+
+        /* --- Inputs --- */
+        .input-group { margin-bottom: 1.5rem; }
+        .input-group label { display: block; margin-bottom: 0.5rem; font-size: 0.9rem; color: var(--text-muted); }
+        
+        input, select, textarea {
+            width: 100%;
+            background: rgba(0,0,0,0.2);
+            border: 1px solid var(--glass-border);
+            color: white;
+            padding: 0.9rem 1rem;
+            border-radius: 12px;
+            font-size: 1rem;
+            font-family: inherit;
+            transition: 0.2s;
+        }
+        input:focus, select:focus, textarea:focus {
+            outline: none;
+            border-color: var(--primary);
+            background: rgba(0,0,0,0.4);
+            box-shadow: 0 0 0 3px rgba(110, 86, 207, 0.2);
+        }
+        input:disabled { opacity: 0.5; cursor: not-allowed; }
+
+        /* Select Styling */
+        select option { background: #1a1a2e; color: white; }
+
+        /* Grid Layout for Inputs */
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+        @media(max-width: 600px) { .grid-2 { grid-template-columns: 1fr; } }
+
+        /* --- Tag Input (Subjects) --- */
+        .subjects-container {
+            display: flex; flex-wrap: wrap; gap: 8px;
+            background: rgba(0,0,0,0.2);
+            border: 1px solid var(--glass-border);
+            padding: 0.8rem;
+            border-radius: 12px;
+            min-height: 50px;
+        }
+        .subject-tag {
+            background: var(--primary-gradient);
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            display: flex; align-items: center; gap: 6px;
+            animation: popIn 0.2s ease;
+        }
+        .subject-tag span { cursor: pointer; opacity: 0.7; }
+        .subject-tag span:hover { opacity: 1; }
+        
+        .subject-input {
+            background: transparent !important;
+            border: none !important;
+            padding: 5px !important;
+            width: auto !important;
+            min-width: 100px;
+            flex-grow: 1;
+            box-shadow: none !important;
+        }
+
+        @keyframes popIn { from { transform: scale(0.9); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
+        /* --- Save Button --- */
+        .btn-save {
+            width: 100%;
+            background: var(--primary-gradient);
+            color: white;
+            border: none;
+            padding: 1rem;
+            border-radius: 14px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: 0.3s;
+            box-shadow: 0 4px 15px rgba(110, 86, 207, 0.4);
+        }
+        .btn-save:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(110, 86, 207, 0.6); }
+        .btn-save:active { transform: translateY(0); }
+        .btn-save:disabled { opacity: 0.7; cursor: wait; }
+
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <button onclick="history.back()" class="btn-icon"><i data-feather="arrow-left"></i></button>
+        <h2>Edit Profile</h2>
+    </header>
+
+    <form id="profileForm" onsubmit="saveProfile(event)">
+        
+        <!-- 1. Profile Photo -->
+        <div class="card">
+            <h3 class="section-title">Profile Photo</h3>
+            <div class="avatar-wrapper">
+                <div class="avatar-preview" id="avatarPreview"></div>
+                <input type="file" id="avatarInput" name="avatar" accept="image/*" style="display:none">
+                <button type="button" class="upload-btn" onclick="document.getElementById('avatarInput').click()">
+                    <i data-feather="camera" style="width:18px;"></i> Upload New
+                </button>
+            </div>
+        </div>
+
+        <!-- 2. Personal Info -->
+        <div class="card">
+            <h3 class="section-title">Personal Information</h3>
+            <div class="grid-2">
+                <div class="input-group">
+                    <label>Full Name</label>
+                    <input type="text" id="fullName" name="full_name" required>
+                </div>
+                <div class="input-group">
+                    <label>Phone Number</label>
+                    <input type="tel" id="phone" name="phone" placeholder="e.g. 082 123 4567">
+                </div>
+            </div>
+            
+            <div class="input-group">
+                <label>Email Address</label>
+                <input type="email" id="email" disabled>
+                <small style="color:var(--text-muted); display:block; margin-top:5px;">Email cannot be changed manually.</small>
+            </div>
+            
+            <div class="input-group">
+                <label>Bio / About Me</label>
+                <textarea id="bio" name="bio" rows="4" placeholder="Tell students a bit about yourself..."></textarea>
+            </div>
+        </div>
+
+        <!-- 3. Location -->
+        <div class="card">
+            <h3 class="section-title">Location</h3>
+            <div class="grid-2">
+                <div class="input-group">
+                    <label>Province</label>
+                    <select id="province" name="province">
+                        <option value="">Select Province</option>
+                        <option>Western Cape</option><option>Gauteng</option><option>KwaZulu-Natal</option>
+                        <option>Eastern Cape</option><option>Free State</option><option>Limpopo</option>
+                        <option>Mpumalanga</option><option>Northern Cape</option><option>North West</option>
+                    </select>
+                </div>
+                <div class="input-group">
+                    <label>City / Town</label>
+                    <input type="text" id="city" name="city">
+                </div>
+            </div>
+            <div class="input-group">
+                <label>Suburb (Optional)</label>
+                <input type="text" id="suburb" name="suburb">
+            </div>
+        </div>
+
+        <!-- 4. Tutor Details (Hidden for Students) -->
+        <div id="tutorSection" style="display:none;">
+            <div class="card">
+                <h3 class="section-title">Tutoring Settings</h3>
+                
+                <div class="grid-2">
+                    <div class="input-group">
+                        <label>Hourly Rate (ZAR)</label>
+                        <input type="number" id="hourlyRate" name="hourly_rate" min="50" max="2000">
+                    </div>
+                    <div class="input-group">
+                        <label>Teaching Mode</label>
+                        <select id="teachingMode" name="teaching_mode">
+                            <option value="both">Both (Online & In-Person)</option>
+                            <option value="online">Online Only</option>
+                            <option value="in-person">In-Person Only</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="input-group">
+                    <label>Subjects You Teach (Type & Press Enter)</label>
+                    <div class="subjects-container" id="subjectsContainer">
+                        <input type="text" class="subject-input" id="subjectTyper" placeholder="+ Add Subject">
+                    </div>
+                    <input type="hidden" id="subjectsHidden" name="subjects">
+                </div>
+
+                <div class="input-group">
+                    <label>Grades You Teach (Hold Ctrl/Cmd to select multiple)</label>
+                    <select id="grades" name="grades_select[]" multiple style="height:140px; padding:0.5rem;">
+                        <option value="1-3">Grade 1 - 3 (Foundation)</option>
+                        <option value="4-6">Grade 4 - 6 (Intermediate)</option>
+                        <option value="7-9">Grade 7 - 9 (Senior)</option>
+                        <option value="10">Grade 10</option>
+                        <option value="11">Grade 11</option>
+                        <option value="12">Grade 12 (Matric)</option>
+                        <option value="university">University / College</option>
+                        <option value="adult">Adult Learners</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+
+        <button type="submit" class="btn-save">Save Changes</button>
+    </form>
+</div>
+
+<script>
+    // --- 1. Global State & Config ---
+    const API_BASE = 'api'; 
+    let currentSubjects = [];
+
+    // --- 2. Initial Load ---
+    document.addEventListener('DOMContentLoaded', () => {
+        feather.replace();
+        loadProfileData();
+    });
+
+    async function loadProfileData() {
+        try {
+            const res = await fetch(`${API_BASE}/get_profile.php`);
+            const data = await res.json();
+            
+            if (!data.success) {
+                if(data.message === 'Unauthorized') window.location.href = 'login.html';
+                return;
+            }
+
+            const u = data.user;
+            const p = (Array.isArray(data.profile) && data.profile.length === 0) ? {} : data.profile;
+
+            // Fill Basic Info
+            document.getElementById('fullName').value = u.full_name || '';
+            document.getElementById('email').value = u.email || '';
+            document.getElementById('phone').value = p.phone || '';
+            document.getElementById('bio').value = p.bio || '';
+
+            // Avatar Logic
+            const avatarEl = document.getElementById('avatarPreview');
+            if (u.avatar) {
+                const cleanPath = u.avatar.replace('../', '');
+                avatarEl.style.backgroundImage = `url('${cleanPath}')`;
+                avatarEl.textContent = '';
+            } else {
+                avatarEl.textContent = u.full_name ? u.full_name[0].toUpperCase() : 'U';
+            }
+
+            // Location
+            document.getElementById('province').value = p.province || '';
+            document.getElementById('city').value = p.city || '';
+            document.getElementById('suburb').value = p.suburb || '';
+
+            // Tutor Logic
+            if (u.role === 'tutor') {
+                document.getElementById('tutorSection').style.display = 'block';
+                document.getElementById('hourlyRate').value = p.hourly_rate || '';
+                document.getElementById('teachingMode').value = p.teaching_mode || 'both';
+
+                // Subjects
+                if (p.subjects) {
+                    currentSubjects = p.subjects.split(',').filter(s => s.trim() !== '');
+                    renderSubjects();
+                }
+
+                // Grades
+                if (p.grades) {
+                    const gradesArr = p.grades.split(',');
+                    const select = document.getElementById('grades');
+                    Array.from(select.options).forEach(opt => {
+                        if (gradesArr.includes(opt.value)) opt.selected = true;
+                    });
+                }
+            }
+        } catch (err) { console.error(err); }
+    }
+
+    // --- 3. Subjects Logic ---
+    const subjectContainer = document.getElementById('subjectsContainer');
+    const subjectInput = document.getElementById('subjectTyper');
+
+    function renderSubjects() {
+        const tags = subjectContainer.querySelectorAll('.subject-tag');
+        tags.forEach(t => t.remove());
+
+        currentSubjects.forEach((sub, index) => {
+            const tag = document.createElement('div');
+            tag.className = 'subject-tag';
+            tag.innerHTML = `${sub} <span onclick="removeSubject(${index})">&times;</span>`;
+            subjectContainer.insertBefore(tag, subjectInput);
+        });
+        document.getElementById('subjectsHidden').value = currentSubjects.join(',');
+    }
+
+    subjectInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            const val = subjectInput.value.trim();
+            if (val && !currentSubjects.includes(val)) {
+                currentSubjects.push(val);
+                renderSubjects();
+                subjectInput.value = '';
+            }
+        }
+    });
+
+    window.removeSubject = (index) => {
+        currentSubjects.splice(index, 1);
+        renderSubjects();
+    };
+
+    // --- 4. Avatar Preview Logic ---
+    document.getElementById('avatarInput').addEventListener('change', function(e) {
+        const file = e.target.files[0];
+        if (file) {
+            const reader = new FileReader();
+            reader.onload = function(ev) {
+                const el = document.getElementById('avatarPreview');
+                el.style.backgroundImage = `url(${ev.target.result})`;
+                el.textContent = '';
+            }
+            reader.readAsDataURL(file);
+        }
+    });
+
+    // --- 5. Save ---
+    async function saveProfile(e) {
+        e.preventDefault();
+        const btn = e.target.querySelector('button[type="submit"]');
+        const originalText = btn.textContent;
+        btn.textContent = 'Saving...';
+        btn.disabled = true;
+
+        const formData = new FormData(e.target);
+        
+        // Handle Grades manually
+        const gradesSelect = document.getElementById('grades');
+        const selectedGrades = Array.from(gradesSelect.selectedOptions).map(o => o.value).join(',');
+        formData.set('grades', selectedGrades);
+        formData.delete('grades_select[]');
+
+        try {
+            const res = await fetch(`${API_BASE}/update_profile1.php`, { method: 'POST', body: formData });
+            const result = await res.json();
+            if (result.success) {
+                alert('Profile saved successfully!');
+            } else {
+                alert('Error: ' + result.message);
+            }
+        } catch (err) {
+            alert('Network error occurred.');
+        } finally {
+            btn.textContent = originalText;
+            btn.disabled = false;
+        }
+    }
+</script>
+
+</body>
+</html>

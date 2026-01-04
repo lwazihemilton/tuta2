@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Nearby • Tuts</title>
+    <link rel="stylesheet" href="css/main.css">
+    <script src="https://unpkg.com/feather-icons"></script>
+</head>
+<body style="overflow:hidden">
+    <!-- Header Overlay -->
+    <div style="position:fixed; top:20px; left:20px; right:20px; z-index:50; display:flex; justify-content:space-between; pointer-events:none">
+        <button onclick="history.back()" class="btn-icon glass" style="pointer-events:auto; border-radius:50%; width:45px; height:45px; display:grid; place-items:center">
+            <i data-feather="arrow-left"></i>
+        </button>
+        <div class="glass" style="pointer-events:auto; padding:0.5rem 1rem; border-radius:50px; font-size:0.9rem">
+            <span style="color:var(--success)">● 3 Active</span> near Campus
+        </div>
+    </div>
+
+    <!-- Map Area -->
+    <div class="map-container" onclick="closeSheet()">
+        <div style="position:absolute; top:50%; left:50%; transform:translate(-50%, -50%); width:20px; height:20px; background:var(--accent); border-radius:50%; box-shadow:0 0 20px var(--accent); border:2px solid white"></div>
+        <div class="map-marker" style="top:40%; left:60%; background-image:url('https://randomuser.me/api/portraits/men/32.jpg')" onclick="openSheet(event, 'Thabo', 'Calculus', 'R120')"></div>
+        <div class="map-marker" style="top:60%; left:30%; background-image:url('https://randomuser.me/api/portraits/women/44.jpg')" onclick="openSheet(event, 'Sarah', 'Accounting', 'R150')"></div>
+    </div>
+
+    <!-- Bottom Sheet -->
+    <div id="tutorSheet" class="bottom-sheet">
+        <div style="width:40px; height:4px; background:rgba(255,255,255,0.2); border-radius:10px; margin:0 auto 1.5rem"></div>
+        <div class="flex">
+            <div>
+                <h2 id="sheetName" style="margin:0">Name</h2>
+                <p id="sheetSub" class="text-muted">Subject</p>
+            </div>
+            <div id="sheetPrice" style="font-size:1.2rem; color:var(--success); font-weight:bold">Price</div>
+        </div>
+        <div class="grid" style="grid-template-columns: 1fr 1fr; margin-top:2rem; gap:1rem">
+            <a href="tutor-profile.html" class="btn btn-secondary">View Profile</a>
+            <a href="book.html" class="btn btn-primary">Book Now</a>
+        </div>
+    </div>
+
+    <script src="js/fin.js"></script>
+    <script>
+        function openSheet(e, name, sub, price) {
+            e.stopPropagation();
+            document.getElementById('sheetName').innerText = name;
+            document.getElementById('sheetSub').innerText = sub;
+            document.getElementById('sheetPrice').innerText = price + "/hr";
+            document.getElementById('tutorSheet').classList.add('open');
+            document.querySelectorAll('.map-marker').forEach(m => m.classList.remove('active'));
+            e.target.classList.add('active');
+        }
+        function closeSheet() {
+            document.getElementById('tutorSheet').classList.remove('open');
+            document.querySelectorAll('.map-marker').forEach(m => m.classList.remove('active'));
+        }
+    </script>
+</body>
+</html>

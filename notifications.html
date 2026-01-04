@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Notifications • Tuts</title>
+    <link rel="stylesheet" href="css/main.css">
+    <script src="https://unpkg.com/feather-icons"></script>
+</head>
+<body>
+    <div class="container">
+        <header class="flex" style="margin-bottom:2rem">
+            <button onclick="history.back()" class="btn-icon"><i data-feather="arrow-left"></i></button>
+            <h2>Notifications</h2>
+            <div style="width:24px"></div>
+        </header>
+
+        <div class="grid">
+            <!-- Alert 1 -->
+            <div class="glass hover-lift flex" style="align-items:flex-start; border-left:4px solid var(--success)">
+                <div style="display:flex; gap:1rem">
+                    <div style="background:rgba(0,255,157,0.1); padding:0.5rem; border-radius:50%; color:var(--success); height:fit-content">
+                        <i data-feather="check-circle" style="width:20px; height:20px"></i>
+                    </div>
+                    <div>
+                        <strong>Booking Confirmed</strong>
+                        <p class="text-muted" style="font-size:0.9rem; margin-top:0.3rem">Thabo accepted your request for Calculus.</p>
+                        <small class="text-muted">2 mins ago</small>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Alert 2 -->
+            <div class="glass hover-lift flex" style="align-items:flex-start">
+                <div style="display:flex; gap:1rem">
+                    <div style="background:rgba(255,255,255,0.1); padding:0.5rem; border-radius:50%; height:fit-content">
+                        <i data-feather="award" style="width:20px; height:20px"></i>
+                    </div>
+                    <div>
+                        <strong>Level Up!</strong>
+                        <p class="text-muted" style="font-size:0.9rem; margin-top:0.3rem">You reached Level 3: Scholar.</p>
+                        <small class="text-muted">Yesterday</small>
+                    </div>
+                </div>
+            </div>
+            
+             <!-- Alert 3 -->
+             <div class="glass hover-lift flex" style="align-items:flex-start">
+                <div style="display:flex; gap:1rem">
+                    <div style="background:rgba(255, 71, 87, 0.1); padding:0.5rem; border-radius:50%; color:var(--danger); height:fit-content">
+                        <i data-feather="alert-circle" style="width:20px; height:20px"></i>
+                    </div>
+                    <div>
+                        <strong>Payment Failed</strong>
+                        <p class="text-muted" style="font-size:0.9rem; margin-top:0.3rem">Please check your card details.</p>
+                        <small class="text-muted">2 days ago</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div style="text-align:center; margin-top:2rem">
+            <button class="btn btn-secondary" onclick="alert('Cleared!')">Clear All</button>
+        </div>
+    </div>
+    <script src="js/fin.js"></script>
+</body>
+</html>

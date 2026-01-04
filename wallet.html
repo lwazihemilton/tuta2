@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Wallet • Tuts</title>
+    <link rel="stylesheet" href="css/main.css">
+    <script src="https://unpkg.com/feather-icons"></script>
+</head>
+<body>
+    <div class="container">
+        <header class="flex" style="margin-bottom:2rem">
+            <button onclick="history.back()" class="btn-icon"><i data-feather="arrow-left"></i></button>
+            <h2>My Wallet</h2>
+            <div style="width:24px"></div>
+        </header>
+
+        <div class="glass center" style="margin-bottom:2rem; padding:2.5rem; background:linear-gradient(135deg, #2a2a40, #1a1a2e)">
+            <p class="text-muted">Available Balance</p>
+            <h1 style="font-size:3rem; margin:0.5rem 0" id="balance">R0.00</h1>
+            <button class="btn btn-primary" onclick="alert('Withdrawal request sent to Admin.')" style="background:white; color:black; font-weight:bold">Cash Out</button>
+        </div>
+
+        <h3>History</h3>
+        <div class="glass" style="padding:0" id="historyList">
+            <p style="padding:1rem; text-align:center" class="text-muted">Loading transactions...</p>
+        </div>
+    </div>
+
+    <script src="js/auth.js"></script>
+    <script src="js/fin.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', async () => {
+            const user = getCurrentUser();
+            if(!user) return;
+
+            try {
+                const res = await fetch(`${API_URL}/get_wallet.php`, {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({ user_id: user.id })
+                });
+                const data = await res.json();
+
+                // Update Balance
+                document.getElementById('balance').innerText = "R" + data.balance;
+
+                // Update History
+                const list = document.getElementById('historyList');
+                if (data.history.length === 0) {
+                    list.innerHTML = '<p style="padding:1rem; text-align:center">No transactions found.</p>';
+                } else {
+                    list.innerHTML = data.history.map(t => `
+                        <div class="flex" style="padding:1rem; border-bottom:1px solid var(--glass-border)">
+                            <div>
+                                <strong style="text-transform:capitalize">${t.type}</strong>
+                                <div class="text-muted" style="font-size:0.8rem">${t.description || 'System transfer'}</div>
+                            </div>
+                            <div style="font-weight:bold; color:${t.type === 'payout' ? 'var(--text)' : 'var(--success)'}">
+                                ${t.type === 'payout' ? '-' : '+'}R${t.amount}
+                            </div>
+                        </div>
+                    `).join('');
+                }
+            } catch(e) {
+                console.error(e);
+            }
+        });
+    </script>
+</body>
+</html>

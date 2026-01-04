@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Stats • Tuts</title>
+    <link rel="stylesheet" href="css/main.css">
+    <script src="https://unpkg.com/feather-icons"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+    <div class="container">
+        <header class="flex" style="margin-bottom:2rem">
+            <button onclick="history.back()" class="btn-icon"><i data-feather="arrow-left"></i></button>
+            <h2>My Progress</h2>
+            <div style="width:24px"></div>
+        </header>
+
+        <div style="text-align:center; margin-bottom:2rem">
+            <h1 class="gradient-text" style="font-size:2.5rem; margin:0">Learning Stats</h1>
+            <p class="text-muted">Track your growth.</p>
+        </div>
+
+        <div class="grid" style="grid-template-columns: repeat(2, 1fr); margin-bottom:2rem">
+            <!-- Added ID 'total-hours' -->
+            <div class="glass center" style="padding:1rem">
+                <i data-feather="clock" style="color:var(--accent-light)"></i>
+                <h3 id="total-hours" style="margin:0.5rem 0">...</h3>
+                <small class="text-muted">Hours Learned</small>
+            </div>
+            <!-- Added ID 'total-sessions' -->
+            <div class="glass center" style="padding:1rem">
+                <i data-feather="calendar" style="color:var(--success)"></i>
+                <h3 id="total-sessions" style="margin:0.5rem 0">...</h3>
+                <small class="text-muted">Sessions Completed</small>
+            </div>
+        </div>
+
+        <!-- Charts -->
+        <div class="glass" style="margin-bottom:2rem; padding:1.5rem">
+            <h4 style="margin-bottom:1rem">Weekly Activity (Sessions)</h4>
+            <div style="height:200px">
+                <canvas id="progressChart"></canvas>
+            </div>
+        </div>
+
+        <!-- Goals (Static for now, can be expanded later) -->
+        <div class="glass" style="padding:0">
+            <div style="padding:1rem; border-bottom:1px solid var(--glass-border)">
+                <h4 style="margin:0">Goals</h4>
+            </div>
+            <div class="flex" style="padding:1rem; border-bottom:1px solid var(--glass-border)">
+                <span>Maths Final > 80%</span>
+                <span class="tag science">75% Done</span>
+            </div>
+            <div class="flex" style="padding:1rem;">
+                <span>Physics Syllabus</span>
+                <span class="tag warning">40% Done</span>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/fin.js"></script>
+    <script>
+        // 1. Initialize Icon
+        feather.replace();
+
+        // 2. Fetch Data and Render
+        async function loadStats() {
+            try {
+                const res = await fetch('api/get_stats.php');
+                const response = await res.json();
+
+                if (response.success) {
+                    const data = response.data;
+
+                    // Update Text Stats
+                    document.getElementById('total-hours').innerText = data.total_hours + 'h';
+                    document.getElementById('total-sessions').innerText = data.total_sessions;
+
+                    // Update Chart
+                    renderChart(data.chart_labels, data.chart_counts);
+                } else {
+                    console.error("API Error:", response.message);
+                }
+            } catch (error) {
+                console.error("Fetch Error:", error);
+            }
+        }
+
+        function renderChart(labels, dataPoints) {
+            const ctx = document.getElementById('progressChart').getContext('2d');
+            new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: labels, // ['Mon', 'Tue'...]
+                    datasets: [{
+                        label: 'Sessions',
+                        data: dataPoints, // [1, 0, 3...]
+                        backgroundColor: '#6e56cf',
+                        borderRadius: 4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        y: { 
+                            beginAtZero: true,
+                            grid: { color: 'rgba(255,255,255,0.05)' }, 
+                            ticks: { color: '#a0a0cc', stepSize: 1 } 
+                        },
+                        x: { 
+                            grid: { display: false }, 
+                            ticks: { color: '#a0a0cc' } 
+                        }
+                    }
+                }
+            });
+        }
+
+        // Run on load
+        loadStats();
+    </script>
+</body>
+</html>

@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Schedule • Tuts</title>
+    <link rel="stylesheet" href="css/main.css">
+    <script src="https://unpkg.com/feather-icons"></script>
+    <style>
+        .slot { padding:0.8rem; text-align:center; background:rgba(255,255,255,0.05); border-radius:12px; cursor:pointer; border: 1px solid transparent; }
+        .slot.active { background:var(--success); color:black; font-weight:bold; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header class="flex" style="margin-bottom:2rem">
+            <button onclick="history.back()" class="btn-icon"><i data-feather="arrow-left"></i></button>
+            <h2>My Availability</h2>
+            <button class="btn-icon" onclick="alert('Schedule Saved')"><i data-feather="check"></i></button>
+        </header>
+
+        <h3 style="margin-bottom: 1rem;">Monday</h3>
+        <div class="grid" style="grid-template-columns: repeat(3, 1fr); margin-bottom:2rem">
+            <div class="slot active" onclick="this.classList.toggle('active')">09:00</div>
+            <div class="slot" onclick="this.classList.toggle('active')">10:00</div>
+            <div class="slot active" onclick="this.classList.toggle('active')">11:00</div>
+            <div class="slot" onclick="this.classList.toggle('active')">13:00</div>
+            <div class="slot" onclick="this.classList.toggle('active')">14:00</div>
+            <div class="slot" onclick="this.classList.toggle('active')">15:00</div>
+        </div>
+        
+        <h3 style="margin-bottom: 1rem;">Tuesday</h3>
+        <div class="grid" style="grid-template-columns: repeat(3, 1fr);">
+            <div class="slot" onclick="this.classList.toggle('active')">09:00</div>
+            <div class="slot active" onclick="this.classList.toggle('active')">10:00</div>
+            <div class="slot" onclick="this.classList.toggle('active')">11:00</div>
+        </div>
+    </div>
+    <script src="js/fin.js"></script>
+</body>
+</html>

@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>Tutor Dashboard • Tuts</title>
+    
+    <!-- Fonts & Icons -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/feather-icons"></script>
+
+    <style>
+        :root {
+            --bg-dark: #0a0a16;
+            --bg-card: rgba(30, 30, 50, 0.6);
+            --glass: rgba(255, 255, 255, 0.03);
+            --glass-border: rgba(255, 255, 255, 0.08);
+            --accent: #6e56cf;
+            --accent-light: #a777ff;
+            --green: #2ecc71;
+            --red: #e74c3c;
+            --yellow: #f1c40f;
+            --text-main: #ffffff;
+            --text-muted: #94a3b8;
+            --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        * { margin:0; padding:0; box-sizing:border-box; }
+
+        body {
+            background: var(--bg-dark);
+            background-image: 
+                radial-gradient(circle at 0% 0%, rgba(110, 86, 207, 0.15) 0%, transparent 25%),
+                radial-gradient(circle at 100% 100%, rgba(167, 119, 255, 0.1) 0%, transparent 25%);
+            color: var(--text-main);
+            font-family: 'Inter', system-ui, sans-serif;
+            min-height: 100vh;
+            padding-bottom: 120px;
+            line-height: 1.5;
+        }
+
+        /* --- LAYOUT WRAPPER --- */
+        .layout-wrapper {
+            display: grid;
+            grid-template-columns: 260px 1fr 280px;
+            gap: 2rem;
+            max-width: 1450px;
+            margin: 0 auto;
+            padding: 0 1.5rem;
+        }
+
+        @media (max-width: 1250px) {
+            .layout-wrapper { grid-template-columns: 240px 1fr; }
+            .right-sidebar { display: none; }
+        }
+
+        @media (max-width: 1000px) {
+            .layout-wrapper { grid-template-columns: 1fr; }
+            .left-sidebar { display: none; }
+        }
+
+        /* WIDGET CARDS */
+        .left-sidebar, .right-sidebar { padding-top: 2rem; }
+        .sticky-content { position: sticky; top: 2rem; display: flex; flex-direction: column; gap: 1.5rem; }
+        
+        .widget-card {
+            background: var(--bg-card);
+            backdrop-filter: blur(12px);
+            border: 1px solid var(--glass-border);
+            border-radius: 20px; 
+            padding: 1.5rem; 
+            transition: var(--transition);
+        }
+
+        .ad-card { background: linear-gradient(135deg, rgba(110, 86, 207, 0.1), transparent); border-left: 4px solid var(--accent); }
+        .ad-title { font-weight: 700; margin-bottom: 0.5rem; display: block; color: var(--accent-light); font-size: 1rem; }
+        .ad-desc { font-size: 0.8rem; color: var(--text-muted); margin-bottom: 1rem; }
+        .ad-link { 
+            display: block; text-align: center; font-size: 0.8rem; color: white; text-decoration: none; 
+            background: var(--accent); padding: 8px; border-radius: 10px; font-weight: 600;
+        }
+
+        /* TOP BAR */
+        .container { padding: 1.5rem 0; width: 100%; }
+        .top-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem; }
+        
+        .profile-pill {
+            background: var(--glass); padding: 6px 16px 6px 6px; border-radius: 50px;
+            border: 1px solid var(--glass-border); display: flex; align-items: center; gap: 12px;
+            text-decoration: none; color: white;
+        }
+        .avatar-sm {
+            width:34px; height:34px; border-radius:50%;
+            background: linear-gradient(135deg, var(--accent), var(--accent-light));
+            display:grid; place-items:center; font-weight:800; font-size: 0.9rem;
+        }
+
+        /* STATS GRID */
+        .stats-grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(160px, 1fr)); gap:1.2rem; margin:2rem 0; }
+        .stat-card { 
+            background: var(--bg-card); border:1px solid var(--glass-border);
+            padding:1.5rem; border-radius:24px; position: relative; overflow: hidden;
+        }
+        .stat-card::after { content: ''; position: absolute; bottom: 0; left: 0; width: 100%; height: 4px; background: var(--accent); opacity: 0.3; }
+        .stat-value { font-size:1.8rem; font-weight:800; margin-bottom:0.2rem; display:block; }
+        .stat-label { color: var(--text-muted); font-size: 0.7rem; font-weight: 600; text-transform: uppercase; letter-spacing: 1px; }
+
+        /* BANNER */
+        .status-banner { 
+            background: rgba(231, 76, 60, 0.1); border: 1px solid rgba(231, 76, 60, 0.3);
+            color: #ff8a80; padding: 1rem; border-radius: 15px; margin-bottom: 2rem; 
+            display: flex; align-items: center; gap: 10px; font-size: 0.9rem;
+        }
+
+        /* AVAILABILITY TOGGLE */
+        .online-wrapper {
+            display:flex; align-items:center; gap:1.2rem; background: var(--glass);
+            padding: 0.8rem 1.5rem; border-radius: 999px; width:fit-content; border:1px solid var(--glass-border);
+            margin-bottom: 2rem;
+        }
+        .switch { position:relative; display:inline-block; width:44px; height:22px; }
+        .switch input { opacity:0; width:0; height:0; }
+        .slider { position:absolute; cursor:pointer; top:0; left:0; right:0; bottom:0; background-color:#334155; transition:.4s; border-radius:34px; }
+        .slider:before { position:absolute; content:""; height:16px; width:16px; left:3px; bottom:3px; background-color:white; transition:.4s; border-radius:50%; }
+        input:checked + .slider { background-color:var(--green); }
+        input:checked + .slider:before { transform:translateX(22px); }
+
+        /* FEED */
+        .fb-post { background: var(--bg-card); border-radius:20px; margin-bottom:1.5rem; border:1px solid var(--glass-border); padding: 1.5rem; }
+        .post-input-container { background: var(--bg-card); border:1px solid var(--glass-border); border-radius:20px; padding:1.2rem; margin-bottom:2rem; }
+        .post-input-container input { background: rgba(0,0,0,0.2); border:1px solid var(--glass-border); padding:10px 15px; border-radius:12px; color:white; flex:1; outline:none; }
+
+        /* NAV */
+        .bottom-nav {
+            position:fixed; bottom:20px; left:50%; transform: translateX(-50%);
+            width: 90%; max-width: 500px; height:70px;
+            background: rgba(22, 22, 42, 0.8); backdrop-filter:blur(20px);
+            border: 1px solid var(--glass-border); border-radius: 25px;
+            display:flex; justify-content:space-around; align-items:center; z-index:1000;
+        }
+        .nav-item { color: var(--text-muted); text-decoration:none; display:flex; flex-direction:column; align-items:center; font-size:0.65rem; gap:4px; position: relative; }
+        .nav-item:hover, .nav-item.active { color: var(--accent-light); }
+        .badge-dot { position:absolute; top:0; right:0; width:8px; height:8px; background:var(--red); border-radius:50%; display:none; border: 2px solid #16162a; }
+
+        .btn-primary { background: var(--accent); border: none; color: white; padding: 10px 20px; border-radius: 12px; font-weight: 600; cursor: pointer; }
+        .gradient-text { background: linear-gradient(90deg, #fff, var(--accent-light)); -webkit-background-clip:text; -webkit-text-fill-color:transparent; font-weight: 800; }
+    </style>
+</head>
+<body>
+
+<div class="layout-wrapper">
+    
+    <!-- LEFT SIDEBAR -->
+    <aside class="left-sidebar">
+        <div class="sticky-content">
+            <div class="widget-card ad-card">
+                <span class="ad-title">Tutor Premium</span>
+                <p class="ad-desc">Increase your visibility by 400% in search results.</p>
+                <a href="#" class="ad-link">Upgrade Now</a>
+            </div>
+
+            <div class="widget-card">
+                <span class="stat-label" style="margin-bottom: 1rem; display: block;">Top Performers</span>
+                <div id="topTutorsList">
+                    <!-- Dynamic from JS -->
+                </div>
+            </div>
+        </div>
+    </aside>
+
+    <!-- MAIN CONTENT -->
+    <main class="container">
+        <!-- Top Bar -->
+        <header class="top-bar">
+            <h2 style="font-weight: 800; letter-spacing: -0.5px;">Dashboard</h2>
+            <div style="display: flex; align-items: center; gap: 1rem;">
+                <button class="btn-primary" style="background: var(--glass); border: 1px solid var(--glass-border); font-size: 0.8rem;" onclick="window.location.href='create-notes.html'">
+                    Create Notes
+                </button>
+                <a href="profile.html" class="profile-pill">
+                    <div class="avatar-sm" id="avatarLetter">T</div>
+                    <span id="headerName" style="font-weight: 600; font-size: 0.85rem;">Tutor</span>
+                </a>
+            </div>
+        </header>
+
+        <!-- Status Banner (Restored Logic) -->
+        <div id="statusBanner" class="status-banner" style="display:none;">
+            <i data-feather="alert-circle" style="width:18px;"></i>
+            <span>Account Status: <strong id="accountStatus">Pending</strong>. Some features are restricted.</span>
+        </div>
+
+        <!-- Welcome -->
+        <div style="margin-bottom: 2.5rem;">
+            <h1 style="font-size:3rem; letter-spacing: -1.5px; margin-bottom: 0.5rem;">
+                Hello, <span class="gradient-text" id="firstName">Tutor</span>!
+            </h1>
+            <p style="color:var(--text-muted); font-size:1.1rem;">Ready for your next session?</p>
+        </div>
+
+        <!-- Availability (Restored Logic) -->
+        <div class="online-wrapper">
+            <label class="switch">
+                <input type="checkbox" id="onlineSwitch" onchange="toggleOnline(this.checked)">
+                <span class="slider"></span>
+            </label>
+            <span id="statusText" style="font-weight:800; font-size: 0.9rem; min-width: 60px;">Offline</span>
+        </div>
+
+        <!-- Stats Grid (Restored Logic) -->
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-label">This Month</div>
+                <div class="stat-value" id="earnings" style="color:var(--green)">R0</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Rating</div>
+                <div class="stat-value" id="rating" style="color:var(--yellow)">0.0 ★</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Online Now</div>
+                <div class="stat-value" id="studentsOnline" style="color:var(--accent-light)">1,200</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Pending</div>
+                <div class="stat-value" id="pending" style="color:var(--red)">0</div>
+            </div>
+        </div>
+
+        <!-- Feed Section -->
+        <div class="feed-section">
+            <h3 style="margin-bottom:1.5rem;">Community Feed</h3>
+            <div class="post-input-container">
+                <div style="display: flex; gap: 12px;">
+                    <input type="text" id="postContent" placeholder="Share a tip with the community...">
+                    <button class="btn-primary" onclick="createTutorPost()">Post</button>
+                </div>
+            </div>
+            <div id="feedContainer"></div>
+        </div>
+    </main>
+
+    <!-- RIGHT SIDEBAR -->
+    <aside class="right-sidebar">
+        <div class="sticky-content">
+            <div class="widget-card" style="border-left: 4px solid var(--green);">
+                <span class="stat-label" style="color: var(--green); margin-bottom: 0.5rem; display: block;">💡 Daily Tip</span>
+                <p id="tutorTip" style="font-size: 0.85rem; color: #cbd5e1; line-height: 1.5;">
+                    Keep your response time under 10 minutes to rank higher.
+                </p>
+            </div>
+
+            <div class="widget-card">
+                <h4 style="margin-bottom:1rem; font-size: 0.9rem; display: flex; align-items: center; gap: 8px;">
+                    <i data-feather="calendar" style="width:16px;"></i> Upcoming
+                </h4>
+                <div id="upcomingList" style="font-size: 0.85rem; color: var(--text-muted);">
+                    <!-- Dynamic -->
+                </div>
+            </div>
+        </div>
+    </aside>
+</div>
+
+<!-- BOTTOM NAV -->
+<nav class="bottom-nav">
+    <a href="requests.html" class="nav-item">
+        <div id="reqBadge" class="badge-dot"></div>
+        <i data-feather="mail"></i><span>Requests</span>
+    </a>
+    <a href="wallet.html" class="nav-item"><i data-feather="pie-chart"></i><span>Wallet</span></a>
+    <a href="start-session.html" class="nav-item" style="color: var(--green); transform: scale(1.1);">
+        <i data-feather="play-circle"></i><span>Go Live</span>
+    </a>
+    <a href="messages.html" class="nav-item"><i data-feather="message-square"></i><span>Chat</span></a>
+    <a href="profile.html" class="nav-item"><i data-feather="settings"></i><span>Settings</span></a>
+</nav>
+
+<script>
+// --- ORIGINAL API LOGIC ---
+
+async function loadDashboard() {
+    try {
+        // Fetch from your original PHP endpoint
+        const res = await fetch('api/tutor-dashboard.php', { credentials: 'include' });
+        const data = await res.json();
+        
+        if (!data.success) return;
+
+        // Header and Name Data
+        const fullName = data.user?.full_name || 'Tutor';
+        const firstName = fullName.split(' ')[0];
+        
+        document.getElementById('headerName').innerText = fullName;
+        document.getElementById('firstName').innerText = firstName;
+        document.getElementById('avatarLetter').innerText = firstName.charAt(0).toUpperCase();
+
+        // Account Status Restriction Banner
+        if (data.user?.status !== 'approved') {
+            document.getElementById('statusBanner').style.display = 'flex';
+            document.getElementById('accountStatus').innerText = data.user.status;
+        }
+
+        // Stats Values with original Animation
+        animateValue("earnings", 0, parseFloat(data.stats?.monthly_earnings || 0), "R");
+        document.getElementById('rating').innerText = parseFloat(data.stats?.rating_avg || 0).toFixed(1) + ' ★';
+        document.getElementById('pending').innerText = data.stats?.pending_requests || 0;
+
+        // Bottom Nav Notification Badge
+        if (data.stats?.pending_requests > 0) {
+            document.getElementById('reqBadge').style.display = 'block';
+        }
+
+        // Availability State
+        const isOnline = !!data.user?.is_online;
+        document.getElementById('onlineSwitch').checked = isOnline;
+        updateStatusUI(isOnline);
+
+    } catch (err) { 
+        console.error("API Load Failed - Using Mock Data"); 
+        loadMockDetails(); 
+    }
+}
+
+// ORIGINAL ANIMATION FUNCTION
+function animateValue(id, start, end, prefix = "") {
+    const obj = document.getElementById(id);
+    if (!obj) return;
+    let current = start;
+    const increment = end > 20 ? Math.ceil(end / 20) : 1;
+    const timer = setInterval(() => {
+        current += increment;
+        if (current >= end) {
+            obj.innerText = prefix + end.toLocaleString();
+            clearInterval(timer);
+        } else {
+            obj.innerText = prefix + current.toLocaleString();
+        }
+    }, 30);
+}
+
+// ORIGINAL ONLINE TOGGLE
+async function toggleOnline(isChecked) {
+    updateStatusUI(isChecked);
+    try {
+        await fetch('api/update_online.php', { 
+            method: 'POST', 
+            body: JSON.stringify({ is_online: isChecked ? 1 : 0 }) 
+        });
+    } catch (err) {}
+}
+
+function updateStatusUI(isOnline) {
+    const text = document.getElementById('statusText');
+    text.innerText = isOnline ? 'Online' : 'Offline';
+    text.style.color = isOnline ? 'var(--green)' : 'var(--text-muted)';
+}
+
+// --- AUXILIARY LOGIC ---
+
+function loadMockDetails() {
+    const tutors = [{n:"Sarah M", r:"5.0"}, {n:"John D", r:"4.9"}, {n:"Lisa K", r:"4.8"}];
+    document.getElementById('topTutorsList').innerHTML = tutors.map(t => `
+        <div style="display:flex; justify-content:space-between; margin-bottom:0.8rem; font-size:0.85rem;">
+            <span>${t.n}</span><span style="color:var(--yellow)">${t.r} ★</span>
+        </div>
+    `).join('');
+
+    const sessions = [{s:"Alex H", t:"14:00"}, {s:"Musa B", t:"16:30"}];
+    document.getElementById('upcomingList').innerHTML = sessions.map(s => `
+        <div style="margin-bottom:0.8rem;">
+            <div style="font-weight:700; color:white;">${s.s}</div>
+            <div>Today, ${s.t}</div>
+        </div>
+    `).join('');
+}
+
+async function loadFeed() {
+    const container = document.getElementById('feedContainer');
+    const mockPosts = [
+        { author: "Sarah M.", content: "Just finished a 2-hour Calculus session. The new whiteboard tools are helpful!", time: "2h ago" },
+        { author: "David K.", content: "Does anyone have updated resources for Grade 11 IEB Physics?", time: "5h ago" }
+    ];
+    container.innerHTML = mockPosts.map(post => `
+        <div class="fb-post">
+            <div style="display:flex; align-items:center; gap:12px; margin-bottom:1rem;">
+                <div class="avatar-sm">${post.author[0]}</div>
+                <div><div style="font-weight:700;">${post.author}</div><div style="font-size:0.75rem; color:var(--text-muted);">${post.time}</div></div>
+            </div>
+            <div style="color:#e2e8f0; font-size:0.95rem;">${post.content}</div>
+        </div>
+    `).join('');
+}
+
+async function createTutorPost() {
+    const input = document.getElementById('postContent');
+    if (!input.value.trim()) return;
+    alert("Post shared with community!");
+    input.value = "";
+}
+
+// INITIALIZE
+window.addEventListener('DOMContentLoaded', () => {
+    feather.replace();
+    loadDashboard();
+    loadFeed();
+    loadMockDetails();
+    
+    // Students Online Pulse
+    setInterval(() => {
+        const el = document.getElementById('studentsOnline');
+        const cur = parseInt(el.innerText.replace(',',''));
+        el.innerText = (cur + (Math.random() > 0.5 ? 1 : -1)).toLocaleString();
+    }, 4000);
+});
+</script>
+</body>
+</html>

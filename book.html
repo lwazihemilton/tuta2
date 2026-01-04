@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Book Session • Tuts</title>
+    <script src="https://unpkg.com/feather-icons"></script>
+    <style>
+        :root {
+            --primary: #6e56cf;
+            --success: #2ecc71;
+            --bg-dark: #0f0f1e;
+            --card-bg: #1a1a2e;
+            --border: rgba(255,255,255,0.1);
+        }
+
+        body { background: var(--bg-dark); color: white; font-family: 'Segoe UI', sans-serif; margin: 0; }
+        .container { max-width: 700px; margin: 0 auto; padding: 2rem 1rem; }
+
+        /* Tutor Summary Card */
+        .tutor-summary {
+            background: linear-gradient(135deg, rgba(110, 86, 207, 0.15), rgba(0,0,0,0));
+            border: 1px solid var(--border);
+            padding: 1.5rem; border-radius: 20px;
+            display: flex; align-items: center; gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+        .avatar {
+            width: 70px; height: 70px; border-radius: 50%;
+            background: var(--primary); color: white;
+            display: grid; place-items: center; font-size: 2rem; font-weight: bold;
+        }
+        .price { font-size: 1.5rem; font-weight: bold; color: var(--success); }
+
+        /* Form Styling */
+        .form-card { background: var(--card-bg); padding: 2rem; border-radius: 24px; border: 1px solid var(--border); }
+        
+        .input-group { margin-bottom: 1.5rem; position: relative; }
+        .input-group label { display: block; margin-bottom: 0.5rem; color: #aaa; font-size: 0.9rem; }
+        
+        input, textarea, select {
+            width: 100%; padding: 1rem; border-radius: 12px;
+            border: 1px solid var(--border); background: rgba(0,0,0,0.3);
+            color: white; font-size: 1rem; font-family: inherit; box-sizing: border-box;
+        }
+        input:focus, textarea:focus, select:focus { border-color: var(--primary); outline: none; }
+
+        /* Session Type Toggle */
+        .toggle-container {
+            display: flex; background: rgba(0,0,0,0.3); padding: 5px; border-radius: 12px;
+            border: 1px solid var(--border); margin-bottom: 1.5rem;
+        }
+        .toggle-btn {
+            flex: 1; padding: 10px; border: none; background: none; color: #aaa; cursor: pointer;
+            border-radius: 8px; font-weight: 600; transition: 0.2s; display: flex; justify-content: center; gap: 8px;
+        }
+        .toggle-btn.active { background: var(--primary); color: white; }
+
+        /* Time Slots */
+        .slots-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 10px; }
+        .slot {
+            padding: 0.8rem; text-align: center; border-radius: 12px;
+            background: rgba(255,255,255,0.05); cursor: pointer;
+            border: 1px solid transparent; transition: 0.2s; font-size: 0.9rem;
+        }
+        .slot:hover { background: rgba(255,255,255,0.1); }
+        .slot.selected { background: var(--primary); color: white; border-color: #a777ff; box-shadow: 0 0 15px rgba(110, 86, 207, 0.4); }
+        .slot.disabled { opacity: 0.3; pointer-events: none; text-decoration: line-through; }
+
+        /* Total & Button */
+        .footer-action { margin-top: 2rem; border-top: 1px solid var(--border); padding-top: 1.5rem; }
+        .total-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; }
+        
+        .confirm-btn {
+            width: 100%; padding: 1.2rem; background: var(--success);
+            color: #053314; border: none; border-radius: 12px;
+            font-size: 1.1rem; font-weight: 800; cursor: pointer; transition: 0.2s;
+        }
+        .confirm-btn:hover { filter: brightness(1.1); }
+        .confirm-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+        .error-msg { color: #ff6b6b; background: rgba(255, 107, 107, 0.1); padding: 1rem; border-radius: 8px; margin-bottom: 1rem; display: none; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div style="margin-bottom: 1.5rem;">
+        <button onclick="history.back()" style="background:none; border:none; color:white; cursor:pointer; display:flex; align-items:center; gap:5px; padding:0;">
+            <i data-feather="arrow-left"></i> Cancel
+        </button>
+    </div>
+
+    <h1 style="margin-bottom: 1.5rem;">Book Session</h1>
+
+    <div id="errorBox" class="error-msg"></div>
+
+    <!-- Tutor Info -->
+    <div class="tutor-summary">
+        <div class="avatar" id="tAvatar"></div>
+        <div>
+            <h3 style="margin:0" id="tName">Loading...</h3>
+            <div class="price" id="tPrice">...</div>
+        </div>
+    </div>
+
+    <div class="form-card">
+        <form id="bookingForm">
+            <!-- Topic -->
+            <div class="input-group">
+                <label>What do you need help with?</label>
+                <textarea id="topic" rows="2" placeholder="e.g. Gr 12 Calculus: Derivatives" required></textarea>
+            </div>
+
+            <!-- Session Type Toggle -->
+            <div class="input-group">
+                <label>Session Type</label>
+                <div class="toggle-container">
+                    <button type="button" class="toggle-btn active" id="btnOnline" onclick="setSessionType('online')">
+                        <i data-feather="video"></i> Online
+                    </button>
+                    <button type="button" class="toggle-btn" id="btnPerson" onclick="setSessionType('in_person')">
+                        <i data-feather="map-pin"></i> In-Person
+                    </button>
+                </div>
+                <!-- Address Field (Hidden by default) -->
+                <div id="addressField" style="display:none; margin-top:10px;">
+                    <input type="text" id="locationInput" placeholder="Enter meeting address or location...">
+                </div>
+            </div>
+
+            <!-- Duration -->
+            <div class="input-group">
+                <label>Duration</label>
+                <select id="duration" onchange="calculateTotal()">
+                    <option value="1">1 Hour</option>
+                    <option value="1.5">1.5 Hours</option>
+                    <option value="2">2 Hours</option>
+                </select>
+            </div>
+
+            <!-- Date -->
+            <div class="input-group">
+                <label>Select Date</label>
+                <input type="date" id="dateInput" required onchange="resetSlots()">
+            </div>
+
+            <!-- Time -->
+            <div class="input-group">
+                <label>Available Time Slots</label>
+                <div class="slots-grid" id="slotContainer">
+                    <!-- Generated by JS -->
+                </div>
+            </div>
+
+            <!-- Footer -->
+            <div class="footer-action">
+                <div class="total-row">
+                    <span>Total to pay</span>
+                    <span style="font-size:1.5rem; font-weight:bold" id="totalDisplay">R0.00</span>
+                </div>
+                <button type="submit" class="confirm-btn" id="submitBtn">Confirm Booking</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    feather.replace();
+    
+    // 1. Config & State
+    const params = new URLSearchParams(window.location.search);
+    const tutorId = params.get('tutor_id');
+    
+    let selectedTime = null;
+    let hourlyRate = 0;
+    let sessionType = 'online';
+
+    // 2. Initialize Page
+    async function init() {
+        if (!tutorId) {
+            alert("No tutor selected.");
+            window.location.href = 'findtutor.html';
+            return;
+        }
+
+        try {
+            const res = await fetch(`api/get_profileT.php?id=${tutorId}`);
+            const json = await res.json();
+
+            if(!json.success) throw new Error(json.message);
+
+            const t = json.data;
+            hourlyRate = parseFloat(t.hourly_rate);
+
+            document.getElementById('tName').textContent = t.full_name;
+            document.getElementById('tAvatar').textContent = t.full_name.charAt(0);
+            document.getElementById('tPrice').textContent = `R${hourlyRate}/hr`;
+            
+            calculateTotal(); // Set initial total
+            
+            // Set Date Constraints
+            const today = new Date().toISOString().split("T")[0];
+            document.getElementById('dateInput').min = today;
+            
+            // Generate Slots
+            generateSlots();
+
+        } catch (e) {
+            console.error(e);
+            alert("Error loading tutor info.");
+        }
+    }
+
+    // 3. Slot Generation Logic
+    function generateSlots() {
+        const container = document.getElementById('slotContainer');
+        container.innerHTML = '';
+        
+        // Standard hours 08:00 to 18:00
+        const times = ['08:00', '09:00', '10:00', '11:00', '12:00', '13:00', '14:00', '15:00', '16:00', '17:00'];
+        
+        times.forEach(time => {
+            const div = document.createElement('div');
+            div.className = 'slot';
+            div.textContent = time;
+            div.onclick = () => selectSlot(div, time);
+            container.appendChild(div);
+        });
+    }
+
+    function selectSlot(el, time) {
+        document.querySelectorAll('.slot').forEach(s => s.classList.remove('selected'));
+        el.classList.add('selected');
+        selectedTime = time;
+        document.getElementById('errorBox').style.display = 'none';
+    }
+
+    function resetSlots() {
+        selectedTime = null;
+        document.querySelectorAll('.slot').forEach(s => s.classList.remove('selected'));
+        // NOTE: In a real app, you would fetch taken slots for this specific date here
+    }
+
+    // 4. Price & Type Logic
+    function calculateTotal() {
+        const duration = parseFloat(document.getElementById('duration').value);
+        const total = hourlyRate * duration;
+        document.getElementById('totalDisplay').textContent = `R${total.toFixed(2)}`;
+    }
+
+    function setSessionType(type) {
+        sessionType = type;
+        const onlineBtn = document.getElementById('btnOnline');
+        const personBtn = document.getElementById('btnPerson');
+        const addrField = document.getElementById('addressField');
+
+        if(type === 'online') {
+            onlineBtn.classList.add('active');
+            personBtn.classList.remove('active');
+            addrField.style.display = 'none';
+        } else {
+            personBtn.classList.add('active');
+            onlineBtn.classList.remove('active');
+            addrField.style.display = 'block';
+            document.getElementById('locationInput').focus();
+        }
+    }
+
+    function showError(msg) {
+        const box = document.getElementById('errorBox');
+        box.style.display = 'block';
+        box.textContent = msg;
+        window.scrollTo(0,0);
+    }
+
+    // 5. Submit Handler
+    document.getElementById('bookingForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        
+        const btn = document.getElementById('submitBtn');
+        const date = document.getElementById('dateInput').value;
+        const topic = document.getElementById('topic').value;
+        const duration = document.getElementById('duration').value;
+        const location = document.getElementById('locationInput').value;
+
+        // Validation
+        if (!selectedTime) return showError("Please select a time slot.");
+        if (sessionType === 'in_person' && location.trim().length < 5) {
+            return showError("Please enter a valid meeting address for In-Person sessions.");
+        }
+        
+        btn.disabled = true;
+        btn.textContent = "Processing...";
+
+        try {
+            const res = await fetch('api/create_booking.php', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    tutor_id: tutorId,
+                    date: date,
+                    time: selectedTime,
+                    topic: topic,
+                    duration: duration,          // New
+                    session_type: sessionType,   // New
+                    location: location           // New
+                })
+            });
+
+            const result = await res.json();
+
+            if (result.success) {
+                alert("Request sent! Please wait for the tutor to accept.");
+                window.location.href = 'student_bookings.html';
+            } else {
+                throw new Error(result.message);
+            }
+
+        } catch (err) {
+            showError(err.message || "Connection failed");
+            btn.disabled = false;
+            btn.textContent = "Confirm Booking";
+        }
+    });
+
+    init();
+</script>
+</body>
+</html>

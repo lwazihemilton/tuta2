@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Edit Student • Admin</title>
+    <link rel="stylesheet" href="css/main.css">
+    <script src="https://unpkg.com/feather-icons"></script>
+</head>
+<body style="background:var(--bg); color:white; min-height:100vh; display:grid; place-items:center;">
+    <div class="glass" style="width:95%; max-width:500px; padding:3rem; border-radius:20px;">
+        <a href="admin.html" class="btn-icon" style="position:absolute; top:20px; left:20px;">
+            <i data-feather="arrow-left"></i>
+        </a>
+        <h1 class="gradient-text" style="text-align:center; margin-bottom:2rem;">Edit Student</h1>
+
+        <form id="updateForm">
+            <input type="hidden" id="userId">
+            <div class="input-group"><input type="text" id="fullName" required><label>Full Name</label></div>
+            <div class="input-group"><input type="email" id="email" required><label>Email</label></div>
+            <div class="input-group"><input type="tel" id="phone"><label>Phone</label></div>
+            <div class="input-group"><input type="password" id="password" placeholder="Leave blank to keep current"><label>New Password (optional)</label></div>
+
+            <div style="margin:2rem 0;">
+                <label>Status:</label><br>
+                <select id="status" style="width:100%; padding:1rem; margin-top:0.5rem; border-radius:10px; background:rgba(255,255,255,0.1); color:white;">
+                    <option value="verified">Verified</option>
+                    <option value="pending">Pending</option>
+                    <option value="banned">Banned</option>
+                </select>
+            </div>
+
+            <button type="submit" class="btn btn-primary" style="width:100%; padding:1.2rem; margin-top:1rem;">
+                <span id="btnText">Update Student</span>
+                <span id="btnLoading" style="display:none;">Saving...</span>
+            </button>
+        </form>
+    </div>
+
+    <script src="js/auth.js"></script>
+    <script>
+        requireAuth(['admin']);
+        feather.replace();
+
+        const urlParams = new URLSearchParams(window.location.search);
+        const userId = urlParams.get('id');
+
+        // Load student data
+        fetch(`api/get_user.php?id=${userId}`)
+            .then(r => r.json())
+            .then(user => {
+                document.getElementById('userId').value = user.id;
+                document.getElementById('fullName').value = user.full_name;
+                document.getElementById('email').value = user.email;
+                document.getElementById('phone').value = user.phone || '';
+                document.getElementById('status').value = user.status;
+            });
+
+        // Save updates
+        document.getElementById('updateForm').onsubmit = async function(e) {
+            e.preventDefault();
+            const btnText = document.getElementById('btnText');
+            const btnLoading = document.getElementById('btnLoading');
+            btnText.style.display = 'none';
+            btnLoading.style.display = 'inline';
+
+            const data = {
+                userId: document.getElementById('userId').value,
+                fullName: document.getElementById('fullName').value,
+                email: document.getElementById('email').value,
+                phone: document.getElementById('phone').value,
+                status: document.getElementById('status').value,
+                password: document.getElementById('password').value || null
+            };
+
+            const res = await fetch('api/admin_update_user.php', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(data)
+            });
+            const result = await res.json();
+            alert(result.message);
+            if (result.success) window.location.href = 'admin.html';
+        };
+    </script>
+</body>
+</html>

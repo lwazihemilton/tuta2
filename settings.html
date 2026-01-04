@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Settings • Tuts</title>
+    <link rel="stylesheet" href="css/main.css">
+    <script src="https://unpkg.com/feather-icons"></script>
+</head>
+<body>
+    <div class="container">
+        <header class="flex" style="margin-bottom:2rem">
+            <button onclick="history.back()" class="btn-icon"><i data-feather="arrow-left"></i></button>
+            <h2>Settings</h2>
+            <div style="width:24px"></div>
+        </header>
+        
+        <div class="glass" style="padding:0">
+            <!-- Data Saver Toggle -->
+            <div class="flex" style="padding:1.5rem; border-bottom:1px solid var(--glass-border); cursor:pointer" onclick="toggleDataSaver()" id="dataSaverToggle">
+                <div style="display:flex; gap:1rem; align-items:center">
+                    <i data-feather="wifi-off"></i>
+                    <div>
+                        <div style="font-weight:bold">Data Saver</div>
+                        <small class="text-muted">Disable images & animations</small>
+                    </div>
+                </div>
+                <span style="color:var(--text-muted)">Off</span>
+            </div>
+
+            <div class="flex" style="padding:1.5rem; border-bottom:1px solid var(--glass-border)">
+                <div style="display:flex; gap:1rem; align-items:center">
+                    <i data-feather="sun"></i>
+                    <span>Light Mode</span>
+                </div>
+                <div onclick="togglePremium()" style="cursor:pointer; color:var(--accent)">Toggle</div>
+            </div>
+
+            <a href="payout-settings.html" class="flex" style="padding:1.5rem; border-bottom:1px solid var(--glass-border); text-decoration:none">
+                <div style="display:flex; gap:1rem; align-items:center">
+                    <i data-feather="credit-card"></i>
+                    <span>Bank Details</span>
+                </div>
+                <i data-feather="chevron-right"></i>
+            </a>
+
+            <div onclick="logout()" class="flex" style="padding:1.5rem; cursor:pointer; color:var(--danger)">
+                <div style="display:flex; gap:1rem; align-items:center">
+                    <i data-feather="log-out"></i>
+                    <span>Log Out</span>
+                </div>
+            </div>
+        </div>
+    </div>
+    <script src="js/auth.js"></script>
+    <script src="js/fin.js"></script>
+</body>
+</html>

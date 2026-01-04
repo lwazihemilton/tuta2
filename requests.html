@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Booking Requests</title>
+    
+    <!-- Icons -->
+    <script src="https://unpkg.com/feather-icons"></script>
+
+    <style>
+        /* --- Basic CSS for the demo --- */
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #1a1a2e; color: #fff; margin: 0; padding: 20px; }
+        .container { max-width: 600px; margin: 0 auto; }
+        
+        /* Header */
+        header { display: flex; align-items: center; gap: 1rem; margin-bottom: 2rem; }
+        h2 { margin: 0; font-weight: 600; }
+        .btn-back { background: none; border: none; color: white; cursor: pointer; padding: 0; }
+
+        /* Card Styles */
+        .request-card {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 16px;
+            padding: 1.5rem;
+            margin-bottom: 1rem;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            transition: transform 0.2s, opacity 0.3s;
+        }
+
+        .card-top { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 1rem; }
+        
+        .student-info h3 { margin: 0 0 5px 0; font-size: 1.1rem; }
+        .subject-badge { 
+            background: rgba(241, 196, 15, 0.15); 
+            color: #f1c40f; 
+            padding: 4px 8px; 
+            border-radius: 6px; 
+            font-size: 0.8rem; 
+            font-weight: 600; 
+            display: inline-block;
+        }
+
+        .price-tag {
+            background: rgba(46, 204, 113, 0.2); 
+            color: #2ecc71; 
+            padding: 6px 12px; 
+            border-radius: 8px; 
+            font-weight: bold;
+        }
+
+        .date-row { display: flex; align-items: center; gap: 8px; color: #aaa; font-size: 0.9rem; margin-bottom: 1.5rem; }
+
+        /* Buttons */
+        .action-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        .btn { border: none; padding: 12px; border-radius: 10px; font-weight: 600; cursor: pointer; transition: opacity 0.2s; }
+        .btn:hover { opacity: 0.8; }
+        .btn:active { transform: scale(0.98); }
+        
+        .btn-decline { background: transparent; border: 1px solid #e74c3c; color: #e74c3c; }
+        .btn-accept { background: #6e56cf; color: white; }
+
+        /* States */
+        .empty-state { text-align: center; padding: 3rem; color: #666; background: rgba(255,255,255,0.02); border-radius: 16px; }
+        .loading { text-align: center; color: #888; margin-top: 2rem; }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <!-- Header -->
+        <header>
+            <button onclick="history.back()" class="btn-back">
+                <i data-feather="arrow-left"></i>
+            </button>
+            <h2>Booking Requests</h2>
+        </header>
+
+        <!-- List Container -->
+        <div id="requestList">
+            <div class="loading">
+                <i data-feather="loader" class="spin"></i>
+                <p>Checking for requests...</p>
+            </div>
+        </div>
+    </div>
+
+<script>
+    // Configuration
+    const API_BASE = 'api/'; // Ensure your PHP files are in this folder
+
+    document.addEventListener('DOMContentLoaded', loadRequests);
+
+    // --- Helpers ---
+    function escapeHtml(text) {
+        if (!text) return '';
+        const div = document.createElement('div');
+        div.textContent = text;
+        return div.innerHTML;
+    }
+
+    function formatDate(dateStr) {
+        if (!dateStr) return 'Date TBD';
+        const date = new Date(dateStr);
+        // Format: Sat, 25 Nov • 14:00
+        return date.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }) + 
+               ' • ' + 
+               date.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+    }
+
+    // --- Main Logic ---
+    async function loadRequests() {
+        const container = document.getElementById('requestList');
+
+        try {
+            // Fetch data from PHP backend
+            const res = await fetch(API_BASE + 'get_requests.php', {
+                method: 'POST', // Using POST as defined in your PHP
+                headers: { 'Content-Type': 'application/json' },
+                credentials: 'include' // Important for Sessions
+            });
+
+            // Handle Auth Errors
+            if (res.status === 401) {
+                window.location.href = 'login.html';
+                return;
+            }
+
+            const data = await res.json();
+
+            // Handle API Errors
+            if (!data.success) {
+                container.innerHTML = `<p style="text-align:center; color:#e74c3c">${data.message}</p>`;
+                return;
+            }
+
+            // Handle Empty State
+            if (!data.requests || data.requests.length === 0) {
+                container.innerHTML = `
+                    <div class="empty-state">
+                        <i data-feather="inbox" style="width:48px; height:48px; margin-bottom:10px;"></i>
+                        <p>No pending requests at the moment.</p>
+                    </div>`;
+                feather.replace();
+                return;
+            }
+
+            // Render Cards
+            container.innerHTML = data.requests.map(req => `
+                <div class="request-card" id="card-${req.id}">
+                    <div class="card-top">
+                        <div class="student-info">
+                            <h3>${escapeHtml(req.student_name)}</h3>
+                            <span class="subject-badge">${escapeHtml(req.subject)}</span>
+                        </div>
+                        <div class="price-tag">
+                            R${parseInt(req.total_price)}
+                        </div>
+                    </div>
+
+                    <div class="date-row">
+                        <i data-feather="calendar" style="width:16px; height:16px;"></i>
+                        <span>${formatDate(req.session_date)}</span>
+                    </div>
+
+                    <div class="action-grid">
+                        <button class="btn btn-decline" onclick="updateStatus(this, ${req.id}, 'cancelled')">
+                            Decline
+                        </button>
+                        <button class="btn btn-accept" onclick="updateStatus(this, ${req.id}, 'confirmed')">
+                            Accept
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+
+            // Re-initialize icons for new elements
+            feather.replace();
+
+        } catch (error) {
+            console.error(error);
+            container.innerHTML = `<p style="text-align:center; color:#e74c3c">Connection error. Please try again.</p>`;
+        }
+    }
+
+    // --- Action Logic ---
+    async function updateStatus(btn, bookingId, status) {
+        const originalText = btn.innerText;
+        btn.innerText = '...';
+        btn.disabled = true;
+
+        // Find the other button in the group to disable it too
+        const card = document.getElementById(`card-${bookingId}`);
+        const allBtns = card.querySelectorAll('button');
+        allBtns.forEach(b => b.disabled = true);
+
+        try {
+            const res = await fetch(API_BASE + 'update_booking.php', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                credentials: 'include',
+                body: JSON.stringify({ booking_id: bookingId, status: status })
+            });
+
+            const data = await res.json();
+
+            if (data.success) {
+                // Animate removal
+                card.style.transform = 'scale(0.95)';
+                card.style.opacity = '0';
+                
+                setTimeout(() => {
+                    card.remove();
+                    // If no cards left, reload to show empty state
+                    if (document.getElementById('requestList').children.length === 0) {
+                        loadRequests();
+                    }
+                }, 300);
+            } else {
+                alert(data.message || 'Failed to update status');
+                resetButtons();
+            }
+
+        } catch (error) {
+            alert('Network error');
+            resetButtons();
+        }
+
+        function resetButtons() {
+            btn.innerText = originalText;
+            allBtns.forEach(b => b.disabled = false);
+        }
+    }
+</script>
+</body>
+</html>

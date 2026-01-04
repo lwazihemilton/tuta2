@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Reviews • Tuts</title>
+    <link rel="stylesheet" href="css/main.css">
+    <script src="https://unpkg.com/feather-icons"></script>
+</head>
+<body>
+    <div class="container">
+        <header class="flex" style="margin-bottom:2rem">
+            <button onclick="history.back()" class="btn-icon"><i data-feather="arrow-left"></i></button>
+            <h2>Reviews</h2>
+            <div style="width:24px"></div>
+        </header>
+
+        <!-- Summary -->
+        <div class="glass center" style="margin-bottom:2rem; padding:2rem; border-color:gold">
+            <h1 style="font-size:3.5rem; margin:0; line-height:1; color:gold">4.9</h1>
+            <div style="display:flex; gap:5px; color:gold; margin:0.5rem 0">
+                <i data-feather="star" fill="gold"></i><i data-feather="star" fill="gold"></i><i data-feather="star" fill="gold"></i><i data-feather="star" fill="gold"></i><i data-feather="star" fill="gold"></i>
+            </div>
+            <p class="text-muted">Based on 42 reviews</p>
+        </div>
+
+        <!-- List -->
+        <div class="grid">
+            <div class="glass">
+                <div class="flex" style="margin-bottom:0.5rem">
+                    <div style="display:flex; gap:0.8rem; align-items:center">
+                        <div class="avatar" style="background:var(--accent); color:white; display:grid; place-items:center">S</div>
+                        <strong>Sipho K.</strong>
+                    </div>
+                    <div style="font-size:0.8rem" class="text-muted">2 days ago</div>
+                </div>
+                <div style="color:gold; font-size:0.8rem; margin-bottom:0.5rem">★★★★★</div>
+                <p style="line-height:1.5; font-size:0.95rem">Great explanation of calculus concepts. Really helped me prepare for the exam!</p>
+            </div>
+
+            <div class="glass">
+                <div class="flex" style="margin-bottom:0.5rem">
+                    <div style="display:flex; gap:0.8rem; align-items:center">
+                        <div class="avatar" style="background:var(--success); color:black; display:grid; place-items:center">L</div>
+                        <strong>Lerato P.</strong>
+                    </div>
+                    <div style="font-size:0.8rem" class="text-muted">1 week ago</div>
+                </div>
+                <div style="color:gold; font-size:0.8rem; margin-bottom:0.5rem">★★★★☆</div>
+                <p style="line-height:1.5; font-size:0.95rem">Very patient tutor. We had some connection issues but the lesson was good.</p>
+            </div>
+        </div>
+    </div>
+    <script src="js/fin.js"></script>
+</body>
+</html>

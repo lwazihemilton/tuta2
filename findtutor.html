@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Find Your Perfect Tutor • Tuts</title>
+    <style>
+        :root {
+            --primary: #6e56cf;
+            --secondary: #2ecc71;
+            --bg-dark: #0f0f1e;
+            --card-bg: rgba(255, 255, 255, 0.03);
+            --border: rgba(255, 255, 255, 0.1);
+        }
+        
+        * { box-sizing: border-box; }
+        body { background: var(--bg-dark); color: white; font-family: 'Segoe UI', system-ui, sans-serif; margin: 0; min-height: 100vh; }
+        
+        .container { max-width: 1200px; margin: 0 auto; padding: 2rem 1rem; }
+
+        /* Header */
+        .hero { text-align: center; margin-bottom: 3rem; }
+        .hero h1 { font-size: 3rem; margin: 0 0 1rem 0; background: linear-gradient(135deg, #fff, #a777ff); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        .hero p { color: #888; font-size: 1.1rem; }
+
+        /* Controls */
+        .controls-wrapper {
+            background: rgba(20, 20, 35, 0.8);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 1.5rem;
+            backdrop-filter: blur(10px);
+            position: sticky;
+            top: 1rem;
+            z-index: 100;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+        }
+
+        .filters {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 1rem;
+            align-items: end;
+        }
+
+        .filter-group label { display: block; font-size: 0.85rem; color: #aaa; margin-bottom: 0.5rem; }
+        
+        select, input[type="text"] {
+            width: 100%;
+            padding: 0.8rem;
+            background: #1a1a2e;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            color: white;
+            font-size: 0.95rem;
+            outline: none;
+            transition: 0.2s;
+        }
+        select:focus, input:focus { border-color: var(--primary); }
+
+        .range-wrapper { display: flex; align-items: center; gap: 10px; }
+        input[type="range"] { flex: 1; accent-color: var(--primary); }
+
+        /* Grid */
+        .tutor-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 1.5rem;
+            margin-top: 2rem;
+        }
+
+        /* Card */
+        .tutor-card {
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            overflow: hidden;
+            transition: transform 0.2s, box-shadow 0.2s;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+        }
+        .tutor-card:hover { transform: translateY(-4px); border-color: var(--primary); box-shadow: 0 10px 20px rgba(0,0,0,0.2); }
+
+        .online-badge {
+            position: absolute; top: 1rem; right: 1rem;
+            background: rgba(46, 204, 113, 0.2); color: var(--secondary);
+            font-size: 0.75rem; padding: 4px 8px; border-radius: 20px;
+            font-weight: bold; display: flex; align-items: center; gap: 6px;
+        }
+        .online-dot { width: 8px; height: 8px; background: var(--secondary); border-radius: 50%; box-shadow: 0 0 8px var(--secondary); }
+
+        .card-header { padding: 1.5rem; text-align: center; border-bottom: 1px solid var(--border); background: linear-gradient(to bottom, rgba(110, 86, 207, 0.1), transparent); }
+        .avatar { width: 70px; height: 70px; background: #2a2a40; border-radius: 50%; margin: 0 auto 10px; display: grid; place-items: center; font-size: 1.5rem; color: var(--primary); border: 2px solid var(--border); }
+        
+        .card-body { padding: 1.5rem; flex: 1; display: flex; flex-direction: column; }
+        .meta-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; }
+        .price { font-size: 1.25rem; font-weight: 700; color: white; }
+        .rating { color: #f1c40f; font-size: 0.9rem; }
+
+        .tags { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 1rem; }
+        .tag { font-size: 0.75rem; padding: 4px 8px; background: rgba(255,255,255,0.05); border-radius: 6px; color: #ccc; }
+
+        .bio { font-size: 0.9rem; color: #888; line-height: 1.5; margin-bottom: 1.5rem; flex: 1; }
+
+        .btn-book {
+            width: 100%; padding: 0.9rem; background: var(--primary); color: white;
+            border: none; border-radius: 10px; font-weight: 600; cursor: pointer;
+            transition: 0.2s; text-decoration: none; display: block; text-align: center;
+        }
+        .btn-book:hover { background: #5b46b6; }
+
+        /* States */
+        .loading-skeleton { height: 400px; background: rgba(255,255,255,0.02); border-radius: 16px; animation: pulse 1.5s infinite; }
+        .error-msg { grid-column: 1/-1; text-align: center; padding: 3rem; color: #ff6b6b; background: rgba(255,107,107,0.1); border-radius: 12px; }
+        
+        @keyframes pulse { 0% { opacity: 0.5; } 50% { opacity: 1; } 100% { opacity: 0.5; } }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="hero">
+        <h1>Find Expert Tutors</h1>
+        <p>Master any subject, anytime, anywhere.</p>
+    </div>
+
+    <!-- Controls -->
+    <div class="controls-wrapper">
+        <div class="filters">
+            <div class="filter-group">
+                <label>Subject</label>
+                <select id="subject" class="search-trigger">
+    <option value="">All Subjects</option>
+    <option value="Afrikaans Home Language">Afrikaans Home Language</option>
+    <option value="English ">English Home Language</option>
+    <option value="isiZulu Home Language">isiZulu Home Language</option>
+    <!-- ... other Home Languages ... -->
+    <option value="Mathematics">Mathematics</option>
+    <option value="Mathematical Literacy">Mathematical Literacy</option>
+    <option value="Life Orientation">Life Orientation</option>
+    <option value="Physical Sciences">Physical Sciences</option>
+    <option value="Life Sciences">Life Sciences</option>
+    <option value="Accounting">Accounting</option>
+    <option value="Business Studies">Business Studies</option>
+    <option value="Economics">Economics</option>
+    <option value="Information Technology">Information Technology</option>
+    <option value="Computer Applications Technology">Computer Applications Technology</option>
+    <option value="Engineering Graphics and Design">Engineering Graphics and Design</option>
+    <option value="History">History</option>
+    <option value="Geography">Geography</option>
+    <option value="Religion Studies">Religion Studies</option>
+    <option value="Tourism">Tourism</option>
+    <option value="Visual Arts">Visual Arts</option>
+    <option value="Music">Music</option>
+    <option value="Dramatic Arts">Dramatic Arts</option>
+    <option value="Dance Studies">Dance Studies</option>
+    <option value="Design">Design</option>
+    <option value="Agricultural Sciences">Agricultural Sciences</option>
+    <option value="Agricultural Management Practices">Agricultural Management Practices</option>
+    <option value="Agricultural Technology">Agricultural Technology</option>
+    <option value="Consumer Studies">Consumer Studies</option>
+    <option value="Hospitality Studies">Hospitality Studies</option>
+    <option value="French Second Additional Language">French Second Additional Language</option>
+    <option value="German Second Additional Language">German Second Additional Language</option>
+</select>
+            </div>
+
+            <div class="filter-group">
+                <label>Grade Level</label>
+                <select id="grade" class="search-trigger">
+                    <option value="">All Grades</option>
+                    <option value="12">Grade 12</option>
+                    <option value="11">Grade 11</option>
+                    <option value="10">Grade 10</option>
+                    <option value="University">University</option>
+                </select>
+            </div>
+
+            <div class="filter-group">
+                <label>Max Price: R<span id="priceVal">1000</span></label>
+                <div class="range-wrapper">
+                    <span style="font-size:0.8rem; opacity:0.5">R100</span>
+                    <input type="range" id="maxPrice" class="search-trigger" min="100" max="1000" step="50" value="1000">
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Results -->
+    <div id="resultsArea" class="tutor-grid">
+        <!-- JS Injects Cards Here -->
+    </div>
+    
+    <div id="paginationCtrl" style="text-align:center; margin-top:2rem; display:none;">
+        <button id="loadMoreBtn" style="background:transparent; border:1px solid var(--border); color:white; padding:10px 20px; border-radius:8px; cursor:pointer;">Load More</button>
+    </div>
+</div>
+
+<script>
+    // --- Configuration ---
+    let currentPage = 1;
+    let isFetching = false;
+    const API_URL = 'api/search_tutors.php'; // Ensure path is correct
+
+    // --- Utility: Debounce (Prevents API spamming) ---
+    function debounce(func, wait) {
+        let timeout;
+        return function(...args) {
+            clearTimeout(timeout);
+            timeout = setTimeout(() => func.apply(this, args), wait);
+        };
+    }
+
+    // --- Utility: XSS Protection ---
+    // Even though backend sanitizes, frontend defense is best practice
+    function escapeHtml(text) {
+        if (!text) return "";
+        const map = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' };
+        return text.toString().replace(/[&<>"']/g, function(m) { return map[m]; });
+    }
+
+    // --- Main Search Function ---
+    async function fetchTutors(resetPage = false) {
+        if (isFetching) return;
+        isFetching = true;
+
+        if (resetPage) {
+            currentPage = 1;
+            document.getElementById('resultsArea').innerHTML = `
+                <div class="loading-skeleton"></div>
+                <div class="loading-skeleton"></div>
+                <div class="loading-skeleton"></div>`;
+            document.getElementById('paginationCtrl').style.display = 'none';
+        }
+
+        // Gather Inputs
+        const params = new URLSearchParams({
+            subject: document.getElementById('subject').value,
+            grade: document.getElementById('grade').value,
+            maxPrice: document.getElementById('maxPrice').value,
+            page: currentPage
+        });
+
+        try {
+            const response = await fetch(`${API_URL}?${params.toString()}`);
+            if (!response.ok) throw new Error(`Server Error: ${response.status}`);
+            
+            const result = await response.json();
+
+            if (!result.success) throw new Error(result.message);
+            
+            renderTutors(result.data, resetPage);
+            
+            // Handle Pagination Visibility
+            if (result.data.length > 0) {
+                document.getElementById('paginationCtrl').style.display = 'block';
+            } else {
+                document.getElementById('paginationCtrl').style.display = 'none';
+            }
+
+        } catch (error) {
+            console.error(error);
+            document.getElementById('resultsArea').innerHTML = `
+                <div class="error-msg">
+                    <h3>Oops!</h3>
+                    <p>${error.message}</p>
+                </div>`;
+        } finally {
+            isFetching = false;
+        }
+    }
+
+    // --- Render Logic ---
+    function renderTutors(tutors, isNewSearch) {
+        const container = document.getElementById('resultsArea');
+        
+        if (isNewSearch) container.innerHTML = ''; // Clear skeletons
+
+        if (tutors.length === 0 && isNewSearch) {
+            container.innerHTML = `<div class="error-msg" style="background:transparent; color:white;">No tutors found matching your filters.</div>`;
+            return;
+        }
+
+        const html = tutors.map(t => `
+            <div class="tutor-card">
+                ${t.is_online ? `
+                <div class="online-badge">
+                    <div class="online-dot"></div> Online
+                </div>` : ''}
+                
+                <div class="card-header">
+                    <div class="avatar">${t.full_name.charAt(0)}</div>
+                    <h3 style="margin:0">${escapeHtml(t.full_name)}</h3>
+                    <div style="font-size:0.85rem; color:#888; margin-top:4px;">${escapeHtml(t.headline)}</div>
+                </div>
+
+                <div class="card-body">
+                    <div class="meta-row">
+                        <div class="price">R${t.hourly_rate}</div>
+                        <div class="rating">★ ${t.rating_avg > 0 ? t.rating_avg.toFixed(1) : 'New'} <span style="color:#666">(${t.total_reviews})</span></div>
+                    </div>
+
+                    <div class="tags">
+                        ${t.modes.map(m => `<span class="tag" style="border:1px solid var(--primary); color:var(--primary)">${m}</span>`).join('')}
+                        ${t.subjects.slice(0, 3).map(s => `<span class="tag">${escapeHtml(s)}</span>`).join('')}
+                    </div>
+
+                    <p class="bio">${escapeHtml(t.bio_short)}</p>
+
+                    <a href="tutor-profile.html?id=${t.id}" class="btn-book">View Profile</a>
+                </div>
+            </div>
+        `).join('');
+
+        container.insertAdjacentHTML('beforeend', html);
+    }
+
+    // --- Event Listeners ---
+    
+    // 1. Debounced Search (Wait 400ms after user stops typing/changing)
+    const runSearch = debounce(() => fetchTutors(true), 400);
+
+    document.querySelectorAll('.search-trigger').forEach(el => {
+        el.addEventListener('input', () => {
+            // Update label for slider specifically
+            if(el.type === 'range') document.getElementById('priceVal').textContent = el.value;
+            runSearch();
+        });
+    });
+
+    // 2. Load More
+    document.getElementById('loadMoreBtn').addEventListener('click', () => {
+        currentPage++;
+        fetchTutors(false);
+    });
+
+    // 3. Initial Load
+    fetchTutors(true);
+
+</script>
+</body>
+</html>

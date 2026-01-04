@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Live Session • Tuts Classroom</title>
+    <script src="https://unpkg.com/feather-icons"></script>
+    <script src="https://unpkg.com/peerjs@1.4.7/dist/peerjs.min.js"></script>
+    <style>
+        :root { --accent: #6e56cf; --red: #e74c3c; --bg: #0a0a16; }
+        body { margin: 0; background: var(--bg); color: white; font-family: 'Inter', sans-serif; display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
+        
+        /* Header */
+        header { height: 70px; background: #16162a; display: flex; align-items: center; justify-content: space-between; padding: 0 2rem; border-bottom: 1px solid #ffffff10; }
+        .live-indicator { background: var(--red); padding: 4px 12px; border-radius: 6px; font-size: 0.75rem; font-weight: 800; animation: pulse 2s infinite; }
+        @keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.5; } 100% { opacity: 1; } }
+
+        /* Layout */
+        .main-content { flex: 1; display: flex; position: relative; }
+        #video-grid { flex: 1; background: #000; position: relative; display: flex; align-items: center; justify-content: center; }
+        
+        .video-box { width: 90%; height: 90%; background: #111; border-radius: 20px; overflow: hidden; position: relative; border: 1px solid #ffffff10; }
+        video { width: 100%; height: 100%; object-fit: cover; }
+        
+        #local-video-mini { position: absolute; top: 20px; right: 20px; width: 200px; height: 120px; border-radius: 12px; border: 2px solid var(--accent); z-index: 10; box-shadow: 0 10px 30px rgba(0,0,0,0.5); overflow: hidden; }
+
+        /* Chat */
+        .chat-panel { width: 350px; background: #111122; border-left: 1px solid #ffffff10; display: flex; flex-direction: column; }
+        .messages { flex: 1; padding: 1.5rem; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; }
+        .msg { padding: 10px 14px; border-radius: 12px; font-size: 0.9rem; max-width: 80%; line-height: 1.4; }
+        .msg.received { background: #222233; align-self: flex-start; }
+        .msg.sent { background: var(--accent); align-self: flex-end; }
+        
+        .chat-input { padding: 1.2rem; border-top: 1px solid #ffffff10; display: flex; gap: 10px; }
+        .chat-input input { flex: 1; background: #050510; border: 1px solid #ffffff20; color: white; padding: 12px; border-radius: 8px; outline: none; }
+        
+        /* Controls */
+        .controls { position: absolute; bottom: 30px; left: 50%; transform: translateX(-50%); display: flex; gap: 15px; }
+        .icon-btn { width: 50px; height: 50px; border-radius: 50%; border: none; background: #ffffff15; color: white; cursor: pointer; backdrop-filter: blur(10px); display: flex; align-items: center; justify-content: center; transition: 0.3s; }
+        .icon-btn:hover { background: #ffffff25; }
+        .icon-btn.danger { background: var(--red); }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div style="display:flex; align-items:center; gap:15px;">
+            <span class="live-indicator">LIVE</span>
+            <div>
+                <span id="subjectTitle" style="font-weight:700; display:block;">Session</span>
+                <small id="roleText" style="color:#888;">Initializing...</small>
+            </div>
+        </div>
+        <div id="timer" style="font-family:monospace; font-size:1.3rem;">00:00:00</div>
+        <button onclick="leaveSession()" style="background:var(--red); color:white; border:none; padding:10px 20px; border-radius:8px; font-weight:700; cursor:pointer;">End Session</button>
+    </header>
+
+    <div class="main-content">
+        <div id="video-grid">
+            <div class="video-box">
+                <video id="remote-video" autoplay playsinline></video>
+                <div id="local-video-mini">
+                    <video id="local-video" autoplay muted playsinline></video>
+                </div>
+                <div class="controls">
+                    <button class="icon-btn" onclick="toggleMic()"><i data-feather="mic"></i></button>
+                    <button class="icon-btn" onclick="toggleCam()"><i data-feather="video"></i></button>
+                    <button class="icon-btn danger" onclick="leaveSession()"><i data-feather="phone-off"></i></button>
+                </div>
+            </div>
+        </div>
+
+        <div class="chat-panel">
+            <div style="padding:1rem; font-weight:700; border-bottom:1px solid #ffffff10;">Session Chat</div>
+            <div class="messages" id="chatBox"></div>
+            <div class="chat-input">
+                <input type="text" id="chatInput" placeholder="Send a message...">
+                <button onclick="sendMessage()" style="background:var(--accent); border:none; color:white; width:45px; border-radius:8px; cursor:pointer;"><i data-feather="send"></i></button>
+            </div>
+        </div>
+    </div>
+
+<script>
+    feather.replace();
+    const urlParams = new URLSearchParams(window.location.search);
+    const roomID = urlParams.get('room');
+    const role = urlParams.get('role'); // 'tutor' or 'student'
+    const subject = urlParams.get('subject') || 'General Session';
+
+    document.getElementById('subjectTitle').innerText = subject;
+    document.getElementById('roleText').innerText = role === 'tutor' ? 'Tutor Mode' : 'Student Mode';
+
+    let peer, localStream, dataConn;
+
+    async function init() {
+        try {
+            localStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+            document.getElementById('local-video').srcObject = localStream;
+
+            // Initialize PeerJS
+            // Tutor = Host (tuts-roomID), Student = Caller
+            if (role === 'tutor') {
+                peer = new Peer('tuts-' + roomID);
+            } else {
+                peer = new Peer(); 
+            }
+
+            peer.on('open', id => {
+                if (role === 'student') {
+                    // Automatically call and connect to the tutor
+                    const call = peer.call('tuts-' + roomID, localStream);
+                    setupCall(call);
+                    const conn = peer.connect('tuts-' + roomID);
+                    setupChat(conn);
+                }
+            });
+
+            peer.on('call', call => {
+                call.answer(localStream);
+                setupCall(call);
+            });
+
+            peer.on('connection', conn => setupChat(conn));
+
+        } catch (e) {
+            alert("Camera access denied or hardware error.");
+        }
+    }
+
+    function setupCall(call) {
+        call.on('stream', remoteStream => {
+            document.getElementById('remote-video').srcObject = remoteStream;
+            startTimer();
+        });
+    }
+
+    function setupChat(conn) {
+        dataConn = conn;
+        conn.on('data', data => appendMsg(data, 'received'));
+    }
+
+    function sendMessage() {
+        const input = document.getElementById('chatInput');
+        if (!input.value || !dataConn) return;
+        dataConn.send(input.value);
+        appendMsg(input.value, 'sent');
+        input.value = '';
+    }
+
+    function appendMsg(text, type) {
+        const div = document.createElement('div');
+        div.className = `msg ${type}`;
+        div.innerText = text;
+        const box = document.getElementById('chatBox');
+        box.appendChild(div);
+        box.scrollTop = box.scrollHeight;
+    }
+
+    function startTimer() {
+        let sec = 0;
+        setInterval(() => {
+            sec++;
+            let h = Math.floor(sec/3600).toString().padStart(2,'0');
+            let m = Math.floor((sec%3600)/60).toString().padStart(2,'0');
+            let s = (sec%60).toString().padStart(2,'0');
+            document.getElementById('timer').innerText = `${h}:${m}:${s}`;
+        }, 1000);
+    }
+
+    function leaveSession() { if (confirm("End session?")) window.close(); }
+    init();
+</script>
+</body>
+</html>

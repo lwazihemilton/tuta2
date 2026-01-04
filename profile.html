@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>My Profile • Tuts</title>
+    <!-- Use standard CSS reset or normalize if available -->
+    <style>
+        body { background: #0f0f1e; color: white; font-family: 'Segoe UI', sans-serif; margin: 0; min-height: 100vh; }
+        .container { max-width: 900px; margin: 2rem auto; padding: 0 1rem; }
+
+        /* Card Container */
+        .profile-card {
+            border-radius: 32px; 
+            overflow: hidden; 
+            box-shadow: 0 20px 50px rgba(0,0,0,0.5); 
+            background: rgba(255,255,255,0.05);
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+
+        /* Header Section */
+        .profile-header {
+            background: linear-gradient(135deg, #6e56cf, #a777ff);
+            padding: 3rem 2rem;
+            text-align: center;
+            color: white;
+            position: relative;
+        }
+        
+        .avatar {
+            width: 140px; height: 140px; border-radius: 50%;
+            background: linear-gradient(135deg, #8b5cf6, #c084fc);
+            display: flex; align-items: center; justify-content: center;
+            font-size: 4.5rem; font-weight: bold; margin: 0 auto 1.5rem;
+            box-shadow: 0 20px 40px rgba(110,86,207,0.5);
+            border: 6px solid rgba(255,255,255,0.2);
+            text-shadow: 0 2px 10px rgba(0,0,0,0.2);
+        }
+
+        h1 { margin: 0; font-size: 2.5rem; letter-spacing: -0.5px; }
+        .role-badge { 
+            display: inline-block; 
+            background: rgba(0,0,0,0.2); 
+            padding: 4px 12px; 
+            border-radius: 20px; 
+            font-size: 0.9rem; 
+            margin-top: 0.5rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            font-weight: bold;
+        }
+
+        /* Stats Grid */
+        .content-area { padding: 2.5rem; }
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+        .stat-card {
+            background: rgba(255,255,255,0.03);
+            padding: 1.5rem;
+            border-radius: 20px;
+            text-align: center;
+            border: 1px solid rgba(255,255,255,0.05);
+            transition: transform 0.2s;
+        }
+        .stat-card:hover { transform: translateY(-5px); background: rgba(255,255,255,0.06); }
+        
+        .stat-value {
+            font-size: 2.2rem;
+            font-weight: 900;
+            background: linear-gradient(135deg, #c084fc, #8b5cf6);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 0.5rem;
+        }
+        .stat-label { font-size: 0.9rem; opacity: 0.7; }
+
+        /* Action Buttons */
+        .edit-btn {
+            width: 100%; padding: 1.2rem; font-size: 1.1rem;
+            background: white; color: #6e56cf;
+            border: none; border-radius: 16px; 
+            cursor: pointer; font-weight: bold; 
+            box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+            transition: all 0.3s;
+        }
+        .edit-btn:hover { background: #f0f0f0; transform: translateY(-2px); }
+
+        .hidden { display: none; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="profile-card">
+        
+        <div class="profile-header">
+            <div class="avatar" id="userAvatar"></div>
+            <h1 id="userName">Loading...</h1>
+            <div class="role-badge" id="userRole">...</div>
+        </div>
+
+        <div class="content-area">
+            <div class="stats-grid">
+                <!-- Stat 1: Sessions -->
+                <div class="stat-card">
+                    <div class="stat-value" id="statSessions">—</div>
+                    <div class="stat-label">Total Sessions</div>
+                </div>
+
+                <!-- Stat 2: Rating (Tutor Only) -->
+                <div class="stat-card" id="cardRating">
+                    <div class="stat-value" id="statRating">—</div>
+                    <div class="stat-label">Average Rating</div>
+                </div>
+
+                <!-- Stat 3: Earnings (Tutor Only) -->
+                <div class="stat-card" id="cardEarnings">
+                    <div class="stat-value" id="statEarnings">—</div>
+                    <div class="stat-label">Total Earned</div>
+                </div>
+
+                <!-- Stat 4: Students (Tutor Only) -->
+                <div class="stat-card" id="cardStudents">
+                    <div class="stat-value" id="statStudents">—</div>
+                    <div class="stat-label">Students Taught</div>
+                </div>
+            </div>
+
+            <button class="edit-btn" onclick="window.location.href='editP.html'">
+                Edit Profile Settings
+            </button>
+        </div>
+    </div>
+</div>
+
+<script>
+async function loadProfile() {
+    // 1. Check local storage for basic auth check before API call
+    const storedUser = localStorage.getItem('tuts_user');
+    // Note: If you don't use localStorage for auth, remove the line below.
+    // However, the real check happens in the PHP session.
+    
+    try {
+        const response = await fetch('api/get_profile.php', {
+            method: 'POST',
+            // 'credentials: include' is CRITICAL. It sends the PHP Session Cookie.
+            credentials: 'include', 
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({}) // Empty object loads "my" profile
+        });
+
+        const data = await response.json();
+
+        if (!data.success) {
+            // If not logged in or session expired
+            if (response.status === 401) {
+                alert("Session expired. Please login again.");
+                window.location.href = 'login.html';
+                return;
+            }
+            alert(data.message);
+            return;
+        }
+
+        const u = data.user;
+        const p = data.profile;
+
+        // Populate Header
+        document.getElementById('userName').textContent = u.full_name;
+        document.getElementById('userAvatar').textContent = u.full_name.charAt(0).toUpperCase();
+        document.getElementById('userRole').textContent = u.role;
+
+        // Populate Stats
+        document.getElementById('statSessions').textContent = p.total_sessions || 0;
+
+        // Handle Role Specific Views
+        if (u.role === 'tutor') {
+            document.getElementById('statRating').textContent = p.rating_avg > 0 ? p.rating_avg + " ★" : "New";
+            document.getElementById('statEarnings').textContent = "$" + (p.total_earnings || 0);
+            document.getElementById('statStudents').textContent = p.total_students || 0;
+        } else {
+            // Hide tutor specific cards for students
+            document.getElementById('cardRating').style.display = 'none';
+            document.getElementById('cardEarnings').style.display = 'none';
+            document.getElementById('cardStudents').style.display = 'none';
+            
+            // Optional: You could add "Next Session" logic here for students
+        }
+
+    } catch (error) {
+        console.error("Error loading profile:", error);
+        document.getElementById('userName').textContent = "Connection Error";
+    }
+}
+
+// Initialize
+loadProfile();
+</script>
+
+</body>
+</html>

@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Add Card • Tuts</title>
+    <link rel="stylesheet" href="css/main.css">
+    <script src="https://unpkg.com/feather-icons"></script>
+</head>
+<body>
+    <div class="container">
+        <header class="flex" style="margin-bottom:2rem">
+            <button onclick="history.back()" class="btn-icon"><i data-feather="arrow-left"></i></button>
+            <h2>Add Card</h2>
+            <div style="width:24px"></div>
+        </header>
+
+        <!-- Virtual Card Visual -->
+        <div class="glass" style="background:linear-gradient(135deg, #6e56cf, #ff6bd6); height:200px; border-radius:24px; position:relative; margin-bottom:2rem; padding:2rem; color:white; overflow:hidden">
+            <div style="position:absolute; top:-50px; right:-50px; width:150px; height:150px; background:white; opacity:0.1; border-radius:50%"></div>
+            
+            <i data-feather="credit-card" style="width:32px; height:32px; margin-bottom:2rem"></i>
+            <div style="font-size:1.4rem; letter-spacing:2px; margin-bottom:1.5rem">•••• •••• •••• ••••</div>
+            <div class="flex">
+                <div>
+                    <small style="opacity:0.7; font-size:0.7rem">CARD HOLDER</small>
+                    <div style="font-weight:bold">YOUR NAME</div>
+                </div>
+                <div>
+                    <small style="opacity:0.7; font-size:0.7rem">EXPIRES</small>
+                    <div style="font-weight:bold">MM/YY</div>
+                </div>
+            </div>
+        </div>
+
+        <form onsubmit="handleCard(event)">
+            <div class="input-group">
+                <input type="text" required placeholder=" ">
+                <label>Card Number</label>
+            </div>
+            <div class="grid" style="grid-template-columns: 1fr 1fr; gap:1rem">
+                <div class="input-group">
+                    <input type="text" required placeholder=" ">
+                    <label>Expiry Date</label>
+                </div>
+                <div class="input-group">
+                    <input type="text" required placeholder=" ">
+                    <label>CVV</label>
+                </div>
+            </div>
+            <div class="input-group">
+                <input type="text" required placeholder=" ">
+                <label>Cardholder Name</label>
+            </div>
+
+            <button type="submit" class="btn btn-primary" style="width:100%; margin-top:1rem">Save Card</button>
+        </form>
+
+        <div style="text-align:center; margin-top:2rem; font-size:0.8rem" class="text-muted">
+            <i data-feather="lock" style="width:12px"></i> Secured by PayFast
+        </div>
+    </div>
+
+    <script src="js/fin.js"></script>
+    <script>
+        function handleCard(e) {
+            e.preventDefault();
+            const btn = e.target.querySelector('button');
+            btn.innerHTML = 'Verifying...';
+            setTimeout(() => {
+                alert('Card Added Successfully!');
+                history.back();
+            }, 1500);
+        }
+    </script>
+</body>
+</html>
